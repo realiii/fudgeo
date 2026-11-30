@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Geopackage Extension
+GeoPackage Extension
 """
 
 

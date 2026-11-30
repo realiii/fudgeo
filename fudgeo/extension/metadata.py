@@ -225,7 +225,7 @@ class GeoPackageReference(AbstractReference):
 
     def validate(self, geopackage: GPKG) -> None:
         """
-        Validate, just pass for Geopackage
+        Validate, just pass for GeoPackage
         """
         pass
     # End validate method
@@ -391,7 +391,7 @@ class Metadata:
     def add_metadata(self, uri: str, scope: str = MetadataScope.dataset,
                      metadata: str = '', mime_type: str = 'text/xml') -> INT:
         """
-        Add Metadata to the Geopackage if the metadata extension enabled.
+        Add Metadata to the GeoPackage if the metadata extension enabled.
         """
         if not self._geopackage.is_metadata_enabled:
             return None

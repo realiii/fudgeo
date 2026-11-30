@@ -67,7 +67,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
 def _adapt_geometry(val: 'AbstractGeometry') -> bytes:
     """
-    Adapt Geometry to Geopackage
+    Adapt Geometry to GeoPackage
     """
     return val.to_gpkg()
 # End _adapt_geometry function
@@ -259,7 +259,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
 
     def enable_metadata_extension(self) -> bool:
         """
-        Enable Metadata Extension in the Geopackage.  Short circuit if
+        Enable Metadata Extension in the GeoPackage.  Short circuit if
         already enabled.
         """
         if self.is_metadata_enabled:
@@ -271,7 +271,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
 
     def enable_schema_extension(self) -> bool:
         """
-        Enable Schema Extension in the Geopackage.  Short circuit if
+        Enable Schema Extension in the GeoPackage.  Short circuit if
         already enabled.
         """
         if self.is_schema_enabled:
@@ -369,7 +369,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
     @property
     def metadata(self) -> Optional[Metadata]:
         """
-        Metadata for the Geopackage, None if Metadata extension not enabled.
+        Metadata for the GeoPackage, None if Metadata extension not enabled.
         """
         if not self.is_metadata_enabled:
             return None
@@ -379,7 +379,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
     @property
     def schema(self) -> Optional[Schema]:
         """
-        Schema for the Geopackage, None if Schema extension not enabled.
+        Schema for the GeoPackage, None if Schema extension not enabled.
         """
         if not self.is_schema_enabled:
             return None
@@ -391,7 +391,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
                           enable_metadata: bool, enable_schema: bool) \
             -> 'Connection':
         """
-        Build Geopackage Structure and Return a Connection
+        Build GeoPackage Structure and Return a Connection
         """
         if flavor == GPKGFlavors.esri:
             defaults = DEFAULT_ESRI_RECS
@@ -605,7 +605,7 @@ class MemoryGeoPackage(AbstractGeoPackage):
 
 class BaseTable:
     """
-    Base Geopackage Table
+    Base GeoPackage Table
     """
     def __init__(self, geopackage: GPKG, name: str) -> None:
         """
@@ -648,7 +648,7 @@ class BaseTable:
               geom_name: str, has_ogr: bool, has_meta: bool,
               has_schema: bool) -> None:
         """
-        Drop Table from Geopackage
+        Drop Table from GeoPackage
         """
         conn.executescript(sql.format(name, escaped_name, geom_name))
         if has_ogr:
@@ -811,7 +811,7 @@ class BaseTable:
     def add_attribute_index(self, name: str, fields: Union[FIELDS, FIELD_NAMES],
                             is_unique: bool = False, is_ascending: bool = True) -> bool:
         """
-        Add Attribute Index if does not already exist
+        Add Attribute Index if it does not already exist
         """
         if self._check_index_exists(name):
             return False
@@ -1087,7 +1087,7 @@ class Table(BaseTable):
 
     def drop(self) -> None:
         """
-        Drop table from Geopackage
+        Drop table from GeoPackage
         """
         with self.geopackage.connection as conn:
             self._drop(
@@ -1291,7 +1291,7 @@ class FeatureClass(BaseTable):
 
     def add_spatial_index(self) -> bool:
         """
-        Add Spatial Index if does not already exist
+        Add Spatial Index if it does not already exist
         """
         if self.has_spatial_index:
             return False
@@ -1353,7 +1353,7 @@ class FeatureClass(BaseTable):
 
     def drop(self) -> None:
         """
-        Drop feature class from Geopackage
+        Drop feature class from GeoPackage
         """
         with self.geopackage.connection as conn:
             self._drop(

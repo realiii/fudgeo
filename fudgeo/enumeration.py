@@ -9,7 +9,7 @@ from typing import ClassVar
 
 class GPKGFlavors:
     """
-    Geopackage Flavors mostly meaning which default srs definitions to use.
+    GeoPackage Flavors mostly meaning which default srs definitions to use.
     Basically which 4326 definition to insert into the SRS table to start with.
     """
     esri: ClassVar[str] = 'ESRI'

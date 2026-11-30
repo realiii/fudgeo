@@ -387,7 +387,7 @@ def unpack_envelope(code: int, srs_id: int, view: memoryview) -> Envelope:
     """
     Unpack Envelope
 
-    From Geopackage spec (v1.3.1)
+    From GeoPackage spec (v1.3.1)
     0: no envelope (space saving slower indexing option), 0 bytes
     1: envelope is [minx, maxx, miny, maxy], 32 bytes
     2: envelope is [minx, maxx, miny, maxy, minz, maxz], 48 bytes

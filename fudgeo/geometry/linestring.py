@@ -28,7 +28,7 @@ if TYPE_CHECKING:  # pragma: no cover
 
 class BaseLineString(AbstractGeometry):
     """
-    Base Line String
+    Base LineString
     """
     __slots__ = '_coordinates',
 
@@ -136,7 +136,7 @@ class BaseLineString(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method
@@ -321,7 +321,7 @@ class BaseMultiLineString(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method

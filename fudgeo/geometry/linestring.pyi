@@ -16,7 +16,7 @@ from fudgeo.geometry.util import Envelope
 
 class BaseLineString(AbstractGeometry):
     """
-    Base Line String
+    Base LineString
     """
     _class: ClassVar[Any]
     _dimension: ClassVar[int]

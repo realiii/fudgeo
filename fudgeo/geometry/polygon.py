@@ -102,7 +102,7 @@ class BaseLinearRing(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> None:  # pragma: nocover
         """
-        From Geopackage, no-op for Linear Ring
+        From GeoPackage, no-op for Linear Ring
         """
         pass
     # End from_gpkg method
@@ -274,7 +274,7 @@ class BasePolygon(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method
@@ -455,7 +455,7 @@ class BaseMultiPolygon(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method
