@@ -312,7 +312,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
                              overwrite: bool = False,
                              spatial_index: bool = True,
                              geom_name: str = SHAPE,
-                             pk_name: STRING = FID) -> 'FeatureClass':
+                             pk_name: str = FID) -> 'FeatureClass':
         """
         Creates a feature class in the GeoPackage per the options given.
         """
@@ -326,7 +326,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
 
     def create_table(self, name: str, fields: FIELDS = (),
                      description: str = '', overwrite: bool = False,
-                     pk_name: STRING = FID) -> 'Table':
+                     pk_name: str = FID) -> 'Table':
         """
         Creates a feature class in the GeoPackage per the options given.
         """
@@ -1061,7 +1061,7 @@ class Table(BaseTable):
     @classmethod
     def create(cls, geopackage: GPKG, name: str, fields: FIELDS,
                description: STRING = '', overwrite: bool = False,
-               pk_name: STRING = FID, **kwargs) -> 'Table':
+               pk_name: str = FID, **kwargs) -> 'Table':
         """
         Create a regular non-spatial table in the geopackage
         """
@@ -1315,7 +1315,7 @@ class FeatureClass(BaseTable):
                m_enabled: bool = False, fields: FIELDS = (),
                description: str = '', overwrite: bool = False,
                spatial_index: bool = True, geom_name: str = SHAPE,
-               pk_name: STRING = FID, **kwargs) -> 'FeatureClass':
+               pk_name: str = FID, **kwargs) -> 'FeatureClass':
         """
         Create Feature Class
         """
