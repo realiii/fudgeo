@@ -491,24 +491,28 @@ def from_record(record: REFERENCE_RECORD) -> REFERENCE:
     if scope == MetadataReferenceScope.geopackage:
         return GeoPackageReference(
             file_id=file_id, parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.table:
+    if table_name is None:
+        raise ValueError(f'Table Name cannot be None for scope "{scope}"')
+    if scope == MetadataReferenceScope.table:
         return TableReference(
             table_name=table_name, file_id=file_id, parent_id=parent_id,
             timestamp=timestamp)
-    elif scope == MetadataReferenceScope.column:
+    elif scope == MetadataReferenceScope.column and column_name is not None:
         return ColumnReference(
             table_name=table_name, column_name=column_name, file_id=file_id,
             parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.row:
+    elif scope == MetadataReferenceScope.row and row_id is not None:
         return RowReference(
             table_name=table_name, row_id=row_id, file_id=file_id,
             parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.row_col:
+    elif scope == MetadataReferenceScope.row_col and (
+            column_name is not None and row_id is not None):
         return RowColumnReference(
             table_name=table_name, column_name=column_name, row_id=row_id,
             file_id=file_id, parent_id=parent_id, timestamp=timestamp)
     else:  # pragma: no cover
-        raise ValueError(f'Unknown metadata scope "{scope}"')
+        raise ValueError(f'Unknown metadata scope "{scope}" or None value '
+                         f'encountered for a required value')
 # End from_record function
 
 
