@@ -111,7 +111,7 @@ class Point(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb())
@@ -120,7 +120,7 @@ class Point(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'Point':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -240,7 +240,7 @@ class PointZ(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb())
@@ -249,7 +249,7 @@ class PointZ(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'PointZ':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -369,7 +369,7 @@ class PointM(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb())
@@ -378,7 +378,7 @@ class PointM(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'PointM':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -504,7 +504,7 @@ class PointZM(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         # noinspection PyArgumentEqualDefault
         return (make_header(srs_id=self.srs_id,
@@ -514,7 +514,7 @@ class PointZM(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'PointZM':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -660,7 +660,7 @@ class BaseMultiPoint(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method
