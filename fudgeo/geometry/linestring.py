@@ -21,7 +21,6 @@ from fudgeo.geometry.util import (
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import ndarray
     from fudgeo.geometry.util import Envelope
 
@@ -87,7 +86,6 @@ class BaseLineString(AbstractGeometry):
         if self._args:
             self._coordinates = unpack_line(*self._args)
             self._args = None
-        # noinspection PyTypeChecker
         return self._coordinates
     # End coordinates property
 
@@ -267,7 +265,6 @@ class BaseMultiLineString(AbstractGeometry):
         """
         srs_id = self.srs_id
         cls = self._class
-        # noinspection PyArgumentList
         return [cls(coords, srs_id=srs_id) for coords in coordinates]
     # End init built-in
 
@@ -277,7 +274,7 @@ class BaseMultiLineString(AbstractGeometry):
         Lines
         """
         if self._args:
-            # noinspection PyTypeChecker
+            # noinspection bad-argument-type
             self._lines = self._make_lines(unpack_lines(*self._args))
             self._args = None
         return self._lines

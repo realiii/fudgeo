@@ -6,7 +6,7 @@ Spatial Type Functions
 
 from functools import lru_cache
 from sqlite3 import IntegrityError
-# noinspection PyPep8Naming
+# noinspection pep8-naming
 from struct import error as StructError, unpack
 from typing import Callable, TYPE_CHECKING, Type, Union
 
@@ -89,19 +89,18 @@ def _find_bounds(geometry: bytes) -> Union[QUADRUPLE, NONES]:
         return None, None, None, None
     if code:
         try:
-            # noinspection PyTypeChecker
             return unpack(
                 f'<{ENVELOPE_COUNT[code]}d', view[HEADER_OFFSET:offset])[:4]
         except (StructError, IndexError):  # pragma: no cover
             pass
     prefix = view[offset: offset + 5]
     try:
-        # noinspection PyTypeChecker
+        # noinspection bad-index
         geom_type = PREFIX_GEOM_TYPE[prefix]
     except KeyError:  # pragma: no cover
         return None, None, None, None
     if prefix in POINT_PREFIXES:
-        # noinspection PyProtectedMember
+        # noinspection protected-member
         x, y, *_ = geom_type._unpack(view[offset:])
         return x, x, y, y
     else:

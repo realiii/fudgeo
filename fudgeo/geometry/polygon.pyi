@@ -6,7 +6,6 @@ Polygons
 
 from typing import Any, ClassVar, Iterator, Union
 
-# noinspection PyPackageRequirements
 from numpy import ndarray
 
 from fudgeo.alias import DOUBLE, QUADRUPLE, TRIPLE
@@ -35,8 +34,10 @@ class BaseLinearRing(AbstractGeometry):
     def _to_wkb(self, ary: bytearray) -> bytearray: ...
     @property
     def wkb(self) -> bytes: ...
+    # noinspection method-overriding
     @classmethod
     def from_gpkg(cls, value: bytes) -> None: ...
+    # noinspection method-overriding
     @classmethod
     def from_wkb(cls, value: bytes, srs_id: int) -> None: ...
 # End BaseLinearRing class

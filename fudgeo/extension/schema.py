@@ -400,7 +400,7 @@ def copy_schema(source: TABLE, target: TABLE) -> None:
     """
     if not source.geopackage.is_schema_enabled:
         return
-    # noinspection PyProtectedMember
+    # noinspection protected-member
     is_same = source._check_same_geopackage(
         source.geopackage, target.geopackage)
     with source.geopackage.connection as conn:

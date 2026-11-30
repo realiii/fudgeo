@@ -9,21 +9,16 @@ from typing import Optional, TYPE_CHECKING, Union
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyUnresolvedReferences
     from fudgeo.geopkg import (
         AbstractGeoPackage, FeatureClass, Field, GeoPackage,
         MemoryGeoPackage, Table)
-    # noinspection PyUnresolvedReferences
     from fudgeo.extension.metadata import (
         GeoPackageReference, TableReference, ColumnReference,
         RowReference, RowColumnReference)
-    # noinspection PyUnresolvedReferences
     from fudgeo.extension.schema import (
         EnumerationConstraint, GlobConstraint, RangeConstraint)
-    # noinspection PyUnresolvedReferences
     from fudgeo.geometry.linestring import (
         LineString, LineStringZ, LineStringM, LineStringZM)
-    # noinspection PyUnresolvedReferences
     from fudgeo.geometry.polygon import (
         LinearRing, LinearRingZ, LinearRingM, LinearRingZM,
         Polygon, PolygonZ, PolygonM, PolygonZM)

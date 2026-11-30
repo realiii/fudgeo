@@ -23,7 +23,6 @@ from fudgeo.geometry.util import (
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import ndarray
     from fudgeo.geometry.util import Envelope
 
@@ -43,6 +42,7 @@ class Point(AbstractGeometry):
         self.y: float = y
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'Point') -> bool:
         """
         Equals
@@ -86,6 +86,7 @@ class Point(AbstractGeometry):
         return x, y
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -172,6 +173,7 @@ class PointZ(AbstractGeometry):
         self.z: float = z
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'PointZ') -> bool:
         """
         Equals
@@ -215,6 +217,7 @@ class PointZ(AbstractGeometry):
         return x, y, z
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -301,6 +304,7 @@ class PointM(AbstractGeometry):
         self.m: float = m
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'PointM') -> bool:
         """
         Equals
@@ -344,6 +348,7 @@ class PointM(AbstractGeometry):
         return x, y, m
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -432,6 +437,7 @@ class PointZM(AbstractGeometry):
         self.m: float = m
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'PointZM') -> bool:
         """
         Equals
@@ -479,6 +485,7 @@ class PointZM(AbstractGeometry):
         return x, y, z, m
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -506,7 +513,6 @@ class PointZM(AbstractGeometry):
         """
         To GeoPackage
         """
-        # noinspection PyArgumentEqualDefault
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb(None))
     # End to_gpkg method
@@ -611,7 +617,6 @@ class BaseMultiPoint(AbstractGeometry):
         if self._args:
             self._coordinates = unpack_points(*self._args)
             self._args = None
-        # noinspection PyTypeChecker
         return self._coordinates
     # End coordinates property
 

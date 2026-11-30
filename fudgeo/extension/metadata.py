@@ -426,7 +426,7 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
     """
     if not source.geopackage.is_metadata_enabled:
         return
-    # noinspection PyProtectedMember
+    # noinspection protected-member
     is_same = source._check_same_geopackage(
         source.geopackage, target.geopackage)
     with source.geopackage.connection as conn:
