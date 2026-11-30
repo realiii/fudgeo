@@ -9,7 +9,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from fudgeo.alias import (
-    DATE, GPKG, INT, REFERENCE, REFERENCES, REFERENCE_RECORD, TABLE)
+    DATE, GPKG, INT, REFERENCE, REFERENCES, REFERENCE_ITERABLE,
+    REFERENCE_RECORD, TABLE)
 from fudgeo.constant import TABLE_NAME
 from fudgeo.enumeration import MetadataReferenceScope, MetadataScope
 from fudgeo.extension.util import add_extensions, has_table_checker
@@ -18,7 +19,6 @@ from fudgeo.sql import (
     INSERT_METADATA, INSERT_METADATA_REFERENCE, METADATA_RECORDS,
     SELECT_MAX_METADATA_ID, SELECT_METADATA,
     SELECT_METADATA_REFERENCE_BY_TABLE_NAME, SELECT_TABLE_METADATA_ID)
-from fudgeo.util import now
 
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -38,7 +38,7 @@ class AbstractReference(metaclass=ABCMeta):
         self._scope: str = scope
         self._file_id: int = file_id
         self._parent_id: INT = parent_id
-        self._timestamp: datetime = timestamp or now()
+        self._timestamp: datetime = timestamp or datetime.now()
     # End init built-in
 
     @property
@@ -426,7 +426,7 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
     """
     if not source.geopackage.is_metadata_enabled:
         return
-    # noinspection PyProtectedMember
+    # noinspection protected-member
     is_same = source._check_same_geopackage(
         source.geopackage, target.geopackage)
     with source.geopackage.connection as conn:
@@ -455,7 +455,7 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
 
 
 def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
-        -> tuple[REFERENCES, list[MetadataRecord]]:
+        -> tuple[REFERENCE_ITERABLE, list[MetadataRecord]]:
     """
     Fetch Metadata and Metadata References
     """
@@ -491,24 +491,28 @@ def from_record(record: REFERENCE_RECORD) -> REFERENCE:
     if scope == MetadataReferenceScope.geopackage:
         return GeoPackageReference(
             file_id=file_id, parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.table:
+    if table_name is None:
+        raise ValueError(f'Table Name cannot be None for scope "{scope}"')
+    if scope == MetadataReferenceScope.table:
         return TableReference(
             table_name=table_name, file_id=file_id, parent_id=parent_id,
             timestamp=timestamp)
-    elif scope == MetadataReferenceScope.column:
+    elif scope == MetadataReferenceScope.column and column_name is not None:
         return ColumnReference(
             table_name=table_name, column_name=column_name, file_id=file_id,
             parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.row:
+    elif scope == MetadataReferenceScope.row and row_id is not None:
         return RowReference(
             table_name=table_name, row_id=row_id, file_id=file_id,
             parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.row_col:
+    elif scope == MetadataReferenceScope.row_col and (
+            column_name is not None and row_id is not None):
         return RowColumnReference(
             table_name=table_name, column_name=column_name, row_id=row_id,
             file_id=file_id, parent_id=parent_id, timestamp=timestamp)
     else:  # pragma: no cover
-        raise ValueError(f'Unknown metadata scope "{scope}"')
+        raise ValueError(f'Unknown metadata scope "{scope}" or None value '
+                         f'encountered for a required value')
 # End from_record function
 
 

@@ -15,7 +15,6 @@ from sqlite3 import (
     register_converter)
 from typing import Any, Callable, Optional, TYPE_CHECKING, Type, Union
 
-# noinspection PyPackageRequirements
 from numpy import (
     int8, int16, int32, int64, short, intc, intp, int_, long, longlong, uint8,
     uint16, uint32, uint64, ushort, uintc, uintp, uint, ulong, ulonglong)
@@ -234,7 +233,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
         """
         if self._conn is None:
             self._configure_connection(str(self.path))
-        # noinspection PyTypeChecker
+        # noinspection bad-return
         return self._conn
     # End connection property
 
@@ -313,7 +312,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
                              overwrite: bool = False,
                              spatial_index: bool = True,
                              geom_name: str = SHAPE,
-                             pk_name: STRING = FID) -> 'FeatureClass':
+                             pk_name: str = FID) -> 'FeatureClass':
         """
         Creates a feature class in the GeoPackage per the options given.
         """
@@ -327,7 +326,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
 
     def create_table(self, name: str, fields: FIELDS = (),
                      description: str = '', overwrite: bool = False,
-                     pk_name: STRING = FID) -> 'Table':
+                     pk_name: str = FID) -> 'Table':
         """
         Creates a feature class in the GeoPackage per the options given.
         """
@@ -342,6 +341,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
         """
         Tables in the GeoPackage
         """
+        # noinspection bad-return
         return self._get_table_objects(
             Table, data_type=DataType.attributes)
     # End tables property
@@ -351,6 +351,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
         """
         Feature Classes in the GeoPackage
         """
+        # noinspection bad-return
         return self._get_table_objects(
             FeatureClass, data_type=DataType.features)
     # End feature_classes property
@@ -474,7 +475,7 @@ class GeoPackage(AbstractGeoPackage):
         """
         Path
         """
-        # noinspection PyTypeChecker
+        # noinspection bad-return
         return self._path
     # End path property
 
@@ -553,6 +554,7 @@ class MemoryGeoPackage(AbstractGeoPackage):
         return self
     # End enter built-in
 
+    # noinspection method-overriding
     @property
     def connection(self) -> Optional['Connection']:
         """
@@ -584,7 +586,7 @@ class MemoryGeoPackage(AbstractGeoPackage):
         return self._check_table_exists(table_name)
     # End exists method
 
-    # noinspection PyUnusedLocal
+    # noinspection unused-parameter
     @classmethod
     def create(cls, path: str = MEMORY, flavor: str = GPKGFlavors.esri,
                ogr_contents: bool = False, enable_metadata: bool = False,
@@ -638,7 +640,7 @@ class BaseTable:
         if not fields:
             return ''
         if not isinstance(fields, (list, tuple)):
-            # noinspection PyTypeChecker
+            # noinspection bad-assignment
             fields: list['Field'] = [fields]
         return f'{COMMA_SPACE}{COMMA_SPACE.join(repr(f) for f in fields)}'
     # End _column_names_types method
@@ -715,7 +717,7 @@ class BaseTable:
         keepers = []
         field_lookup = {f.name.casefold(): f for f in self.fields}
         if not isinstance(fields, (list, tuple)):
-            # noinspection PyTypeChecker
+            # noinspection bad-assignment
             fields: list['Field'] = [fields]
         for f in fields:
             if not isinstance(f, (Field, str)):
@@ -933,7 +935,7 @@ class BaseTable:
         support overwrite of existing fields.
         """
         if not isinstance(fields, (list, tuple)):
-            # noinspection PyTypeChecker
+            # noinspection bad-assignment
             fields: list['Field'] = [fields]
         names = self._get_field_names()
         fields = [f for f in fields if
@@ -1022,6 +1024,7 @@ class BaseTable:
         method = getattr(self.geopackage, '_run_optimize_statement', None)
         if not method:
             return False
+        # noinspection calling-non-callable
         return method(f'ANALYZE main.{self.escaped_name}')
     # End analyze method
 # End BaseTable class
@@ -1058,7 +1061,7 @@ class Table(BaseTable):
     @classmethod
     def create(cls, geopackage: GPKG, name: str, fields: FIELDS,
                description: STRING = '', overwrite: bool = False,
-               pk_name: STRING = FID, **kwargs) -> 'Table':
+               pk_name: str = FID, **kwargs) -> 'Table':
         """
         Create a regular non-spatial table in the geopackage
         """
@@ -1118,7 +1121,6 @@ class Table(BaseTable):
         Output table can be in a different geopackage.
         """
         if not geopackage:
-            # noinspection PyTypeChecker
             geopackage: GPKG = self.geopackage
         self._validate_same(source=self, target=Table(geopackage, name=name))
         self._validate_overwrite(geopackage, name=name, overwrite=overwrite)
@@ -1243,12 +1245,12 @@ class FeatureClass(BaseTable):
         Shared Steps for Creating a Feature Class during Copy / Explode
         """
         if not geopackage:
-            # noinspection PyTypeChecker
             geopackage: GPKG = self.geopackage
         self._validate_same(
             source=self, target=FeatureClass(geopackage, name=name))
         self._validate_overwrite(geopackage, name=name, overwrite=overwrite)
         kwargs[ADD_PROPERTIES] = False
+        # noinspection bad-argument-type
         target = self.create(
             geopackage=geopackage, name=name,
             shape_type=kwargs.pop(SHAPE_TYPE, self.shape_type),
@@ -1313,7 +1315,7 @@ class FeatureClass(BaseTable):
                m_enabled: bool = False, fields: FIELDS = (),
                description: str = '', overwrite: bool = False,
                spatial_index: bool = True, geom_name: str = SHAPE,
-               pk_name: STRING = FID, **kwargs) -> 'FeatureClass':
+               pk_name: str = FID, **kwargs) -> 'FeatureClass':
         """
         Create Feature Class
         """
@@ -1613,6 +1615,7 @@ class SpatialReferenceSystem:
         self.description: str = description
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'SpatialReferenceSystem') -> bool:
         """
         Equals
@@ -1682,6 +1685,7 @@ class Field:
         return definition
     # End repr built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'Field') -> bool:
         """
         Equality Implementation

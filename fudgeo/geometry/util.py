@@ -6,18 +6,15 @@ Utility Functions
 
 from functools import lru_cache
 from math import nan
-# noinspection PyPep8Naming
+# noinspection pep8-naming
 from struct import error as StructError, pack, unpack
 from typing import Any, Callable, TYPE_CHECKING, Union
 from warnings import catch_warnings, simplefilter
 
 try:
-    # noinspection PyUnresolvedReferences,PyPackageRequirements
     from bottleneck import nanmax, nanmin
 except ModuleNotFoundError:
-    # noinspection PyPackageRequirements
     from numpy import nanmax, nanmin
-# noinspection PyPackageRequirements
 from numpy import array, frombuffer, ndarray
 
 from fudgeo.alias import GEOMS, GEOMS_M, GEOMS_Z, GEOMS_ZM
@@ -82,6 +79,7 @@ class Envelope:
         return f'Envelope({codes}, {x}, {y}, {z}, {m})'
     # End repr built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'Envelope') -> bool:
         """
         Equality
@@ -302,7 +300,7 @@ def pack_coordinates(ary: bytearray, prefix: bytes, coordinates: ndarray,
     length = len(data)
     view = memoryview(data)
     step = length // count
-    prefix = POINT_PREFIX_ZM.get((has_z, has_m))
+    prefix = POINT_PREFIX_ZM[(has_z, has_m)]
     for i in range(0, length, step):
         ary.extend(prefix)
         ary.extend(view[i:i + step])
@@ -546,6 +544,7 @@ def _envelope_xy(srs_id: int, xs: ndarray, ys: ndarray) -> Envelope:
     """
     Envelope XY
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -559,6 +558,7 @@ def _envelope_xyz(srs_id: int, xs: ndarray, ys: ndarray, zs: ndarray) -> Envelop
     """
     Envelope XYZ
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -574,6 +574,7 @@ def _envelope_xym(srs_id: int, xs: ndarray, ys: ndarray, ms: ndarray) -> Envelop
     """
     Envelope XYM
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -590,6 +591,7 @@ def _envelope_xyzm(srs_id: int, xs: ndarray, ys: ndarray,
     """
     Envelope XYZM
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)

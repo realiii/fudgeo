@@ -10,10 +10,8 @@ from re import IGNORECASE, compile as recompile
 from typing import Callable, Match, Optional, TYPE_CHECKING
 
 try:
-    # noinspection PyUnresolvedReferences,PyPackageRequirements
     from bottleneck import nanmax, nanmin
 except ModuleNotFoundError:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import nanmax, nanmin
 
 from fudgeo.constant import EMPTY, FETCH_SIZE
@@ -24,7 +22,7 @@ from fudgeo.sql import KEYWORDS
 if TYPE_CHECKING:  # pragma: no cover
     from geopkg import FeatureClass
 
-
+# noinspection bad-assignment
 NAME_MATCHER: Callable[[str], Optional[Match[str]]] = (
     recompile(r'^[A-Z]\w*$', IGNORECASE).match)
 

@@ -20,7 +20,6 @@ from fudgeo.geometry.util import (
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import ndarray
     from fudgeo.geometry.util import Envelope
 
@@ -99,6 +98,7 @@ class BaseLinearRing(AbstractGeometry):
             ary, prefix=EMPTY, coordinates=self.coordinates)
     # End _to_wkb method
 
+    # noinspection method-overriding
     @classmethod
     def from_gpkg(cls, value: bytes) -> None:  # pragma: nocover
         """
@@ -107,6 +107,7 @@ class BaseLinearRing(AbstractGeometry):
         pass
     # End from_gpkg method
 
+    # noinspection method-overriding
     @classmethod
     def from_wkb(cls, value: bytes, srs_id: int) -> None:
         """
@@ -228,7 +229,7 @@ class BasePolygon(AbstractGeometry):
         Rings
         """
         if self._args:
-            # noinspection PyTypeChecker
+            # noinspection bad-argument-type
             self._rings = self._make_rings(
                 unpack_lines(*self._args, is_ring=True))
             self._args = None
@@ -411,7 +412,7 @@ class BaseMultiPolygon(AbstractGeometry):
         Polygons
         """
         if self._args:
-            # noinspection PyTypeChecker
+            # noinspection bad-argument-type
             self._polygons = self._make_polygons(unpack_polygons(*self._args))
             self._args = None
         return self._polygons
