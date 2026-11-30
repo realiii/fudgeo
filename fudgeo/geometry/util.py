@@ -300,7 +300,7 @@ def pack_coordinates(ary: bytearray, prefix: bytes, coordinates: ndarray,
     length = len(data)
     view = memoryview(data)
     step = length // count
-    prefix = POINT_PREFIX_ZM.get((has_z, has_m))
+    prefix = POINT_PREFIX_ZM[(has_z, has_m)]
     for i in range(0, length, step):
         ary.extend(prefix)
         ary.extend(view[i:i + step])
