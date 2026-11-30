@@ -9,7 +9,8 @@ from numbers import Number
 from sqlite3 import IntegrityError
 from typing import TYPE_CHECKING, Union
 
-from fudgeo.alias import CONSTRAINTS, GPKG, RECORDS, STRING, TABLE
+from fudgeo.alias import (
+    CONSTRAINTS, CONSTRAINT_ITERABLE, GPKG, RECORDS, STRING, TABLE)
 from fudgeo.enumeration import ConstraintType, FieldPropertyType, FieldType
 from fudgeo.extension.util import add_extensions, has_table_checker
 from fudgeo.sql import (
@@ -445,7 +446,7 @@ def make_unique_name(name: str, names: set[str]) -> str:
 
 
 def fetch_schema(conn: 'Connection', name: str) \
-        -> tuple[CONSTRAINTS, list[DataColumnRecord]]:
+        -> tuple[CONSTRAINT_ITERABLE, list[DataColumnRecord]]:
     """
     Fetch Schema Records and Constraints
     """

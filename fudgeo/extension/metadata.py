@@ -9,7 +9,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from fudgeo.alias import (
-    DATE, GPKG, INT, REFERENCE, REFERENCES, REFERENCE_RECORD, TABLE)
+    DATE, GPKG, INT, REFERENCE, REFERENCES, REFERENCE_ITERABLE,
+    REFERENCE_RECORD, TABLE)
 from fudgeo.constant import TABLE_NAME
 from fudgeo.enumeration import MetadataReferenceScope, MetadataScope
 from fudgeo.extension.util import add_extensions, has_table_checker
@@ -455,7 +456,7 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
 
 
 def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
-        -> tuple[REFERENCES, list[MetadataRecord]]:
+        -> tuple[REFERENCE_ITERABLE, list[MetadataRecord]]:
     """
     Fetch Metadata and Metadata References
     """
