@@ -8,7 +8,7 @@ from functools import lru_cache
 from sqlite3 import IntegrityError
 # noinspection pep8-naming
 from struct import error as StructError, unpack
-from typing import Callable, TYPE_CHECKING, Type, Union
+from typing import Callable, Optional, TYPE_CHECKING, Type, Union
 
 from fudgeo.alias import FLOAT, INT, NONES, QUADRUPLE
 from fudgeo.constant import (
@@ -109,7 +109,7 @@ def _find_bounds(geometry: bytes) -> Union[QUADRUPLE, NONES]:
 # End _find_bounds function
 
 
-def _st_is_empty(geometry: bytes) -> INT:
+def _st_is_empty(geometry: Optional[bytes]) -> INT:
     """
     Is Empty
     """
