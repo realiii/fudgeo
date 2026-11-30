@@ -19,7 +19,6 @@ from fudgeo.sql import (
     INSERT_METADATA, INSERT_METADATA_REFERENCE, METADATA_RECORDS,
     SELECT_MAX_METADATA_ID, SELECT_METADATA,
     SELECT_METADATA_REFERENCE_BY_TABLE_NAME, SELECT_TABLE_METADATA_ID)
-from fudgeo.util import now
 
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -39,7 +38,7 @@ class AbstractReference(metaclass=ABCMeta):
         self._scope: str = scope
         self._file_id: int = file_id
         self._parent_id: INT = parent_id
-        self._timestamp: datetime = timestamp or now()
+        self._timestamp: datetime = timestamp or datetime.now()
     # End init built-in
 
     @property
