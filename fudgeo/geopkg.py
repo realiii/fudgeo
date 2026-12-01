@@ -888,11 +888,12 @@ class BaseTable:
         else:
             sql = CREATE_INDEX
         if is_ascending:
-            short = ''
+            order = ''
         else:
-            short = ' DESC'
+            order = ' DESC'
         field_names = COMMA_SPACE.join(
-            f'{f.escaped_name}{short}' for f in fields)
+            f'{f.escaped_name}{order}' for f in fields)
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(sql.format(
                 escape_name(name), self.escaped_name, field_names))
