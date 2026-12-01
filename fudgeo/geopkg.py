@@ -780,8 +780,7 @@ class BaseTable:
         keepers = []
         field_lookup = {f.name.casefold(): f for f in self.fields}
         if not isinstance(fields, (list, tuple)):
-            # noinspection bad-assignment
-            fields: list['Field'] = [fields]
+            fields = [fields]
         for f in fields:
             if not isinstance(f, (Field, str)):
                 continue
