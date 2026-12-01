@@ -90,7 +90,7 @@ def _register_geometry() -> None:
 
 def _register_numpy_integers() -> None:
     """
-    Register numpy integers
+    Register NumPy integers
     """
     for int_type in (
             int8, int16, int32, int64,
