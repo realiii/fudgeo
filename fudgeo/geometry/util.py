@@ -84,7 +84,7 @@ class Envelope:
         """
         Equality
         """
-        if not isinstance(other, Envelope):  # pragma: no cover
+        if not isinstance(other, self.__class__):  # pragma: no cover
             return NotImplemented
         code = self.code
         if code != other.code:
