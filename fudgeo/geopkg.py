@@ -1682,7 +1682,7 @@ class SpatialReferenceSystem:
         """
         Equals
         """
-        if not isinstance(other, SpatialReferenceSystem):  # pragma: no cover
+        if not isinstance(other, self.__class__):  # pragma: no cover
             return NotImplemented
         getter = itemgetter(*(1, 2, 3, 4))
         return getter(self.as_record()) == getter(other.as_record())
