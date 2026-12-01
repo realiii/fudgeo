@@ -36,18 +36,18 @@ STRING: TypeAlias = Optional[str]
 BYTE_ARRAY: TypeAlias = Optional[bytearray]
 
 
+NAMES: TypeAlias = tuple[str, ...] | list[str]
+FIELD_NAMES: TypeAlias = NAMES
+
 TABLE: TypeAlias = Union['Table', 'FeatureClass']
-FIELDS: TypeAlias = Union[tuple['Field', ...], list['Field']]
-FIELD_NAMES: TypeAlias = Union[tuple[str, ...], list[str]]
+FIELDS: TypeAlias = tuple['Field', ...] | list['Field']
 
 
-REFERENCE_RECORD: TypeAlias = tuple[
-    str, STRING, STRING, INT, datetime, int, INT]
-REFERENCE: TypeAlias = Union[
-    'GeoPackageReference', 'TableReference', 'ColumnReference',
-    'RowReference', 'RowColumnReference']
-REFERENCES: TypeAlias = Union[REFERENCE, tuple[REFERENCE, ...], list[REFERENCE]]
-REFERENCE_ITERABLE: TypeAlias = Union[tuple[REFERENCE, ...], list[REFERENCE]]
+REFERENCE_RECORD: TypeAlias = tuple[str, STRING, STRING, INT, datetime, int, INT]
+REFERENCE_NON_ROW: TypeAlias = Union['GeoPackageReference', 'TableReference', 'ColumnReference']
+REFERENCE: TypeAlias = Union[REFERENCE_NON_ROW, 'RowReference', 'RowColumnReference']
+REFERENCES: TypeAlias = REFERENCE | tuple[REFERENCE, ...] | list[REFERENCE]
+REFERENCE_ITERABLE: TypeAlias = list[REFERENCE] | list[REFERENCE_NON_ROW]
 
 
 RECORDS: TypeAlias = list[tuple[ConstraintType, str, STRING, FLOAT, INT, FLOAT, INT, STRING]]
@@ -60,17 +60,13 @@ NONES: TypeAlias = tuple[None, None, None, None]
 DOUBLE: TypeAlias = tuple[float, float]
 TRIPLE: TypeAlias = tuple[float, float, float]
 QUADRUPLE: TypeAlias = tuple[float, float, float, float]
-COORDINATES: TypeAlias = Union[list[DOUBLE], list[TRIPLE], list[QUADRUPLE]]
+COORDINATES: TypeAlias = list[DOUBLE] | list[TRIPLE] | list[QUADRUPLE]
 
 
-GEOMS: TypeAlias = Union[
-    list['LineString'], list['LinearRing'], list['Polygon']]
-GEOMS_Z: TypeAlias = Union[
-    list['LineStringZ'], list['LinearRingZ'], list['PolygonZ']]
-GEOMS_M: TypeAlias = Union[
-    list['LineStringM'], list['LinearRingM'], list['PolygonM']]
-GEOMS_ZM: TypeAlias = Union[
-    list['LineStringZM'], list['LinearRingZM'], list['PolygonZM']]
+GEOMS: TypeAlias = list['LineString'] | list['LinearRing'] | list['Polygon']
+GEOMS_Z: TypeAlias = list['LineStringZ'] | list['LinearRingZ'] | list['PolygonZ']
+GEOMS_M: TypeAlias = list['LineStringM'] | list['LinearRingM'] | list['PolygonM']
+GEOMS_ZM: TypeAlias = list['LineStringZM'] | list['LinearRingZM'] | list['PolygonZM']
 
 
 if __name__ == '__main__':  # pragma: no cover
