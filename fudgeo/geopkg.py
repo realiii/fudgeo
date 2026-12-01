@@ -1383,7 +1383,7 @@ class FeatureClass(BaseTable):
     # End drop_spatial_index method
 
     @classmethod
-    def create(cls, geopackage: GPKG, name: str, shape_type: str,
+    def create(cls, geopackage: GPKG, name: str, shape_type: ShapeType,
                srs: 'SpatialReferenceSystem', z_enabled: bool = False,
                m_enabled: bool = False, fields: FIELDS = (),
                description: str = '', overwrite: bool = False,
