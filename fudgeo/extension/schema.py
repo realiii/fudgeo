@@ -30,13 +30,13 @@ class AbstractConstraint(metaclass=ABCMeta):
     """
     Abstract Constraint
     """
-    def __init__(self, type_: str, name: str,
+    def __init__(self, type_: ConstraintType, name: str,
                  description: STRING) -> None:
         """
         Initialize the AbstractConstraint class
         """
         super().__init__()
-        self._type: str = type_
+        self._type: ConstraintType = type_
         self._name: str = name
         self._description: STRING = description
     # End init built-in

@@ -29,13 +29,13 @@ class AbstractReference(metaclass=ABCMeta):
     """
     Abstract Reference
     """
-    def __init__(self, scope: str, file_id: int, parent_id: INT = None,
-                 timestamp: DATE = None) -> None:
+    def __init__(self, scope: MetadataReferenceScope, file_id: int,
+                 parent_id: INT = None, timestamp: DATE = None) -> None:
         """
         Initialize the AbstractReference class
         """
         super().__init__()
-        self._scope: str = scope
+        self._scope: MetadataReferenceScope = scope
         self._file_id: int = file_id
         self._parent_id: INT = parent_id
         self._timestamp: datetime = timestamp or datetime.now()
@@ -87,8 +87,9 @@ class AbstractTableReference(AbstractReference):
     """
     Abstract Table Reference
     """
-    def __init__(self, scope: str, table_name: str, file_id: int,
-                 parent_id: INT = None, timestamp: DATE = None) -> None:
+    def __init__(self, scope: MetadataReferenceScope, table_name: str,
+                 file_id: int, parent_id: INT = None,
+                 timestamp: DATE = None) -> None:
         """
         Initialize the AbstractTableReference class
         """
@@ -171,8 +172,8 @@ class AbstractColumnReference(AbstractTableReference):
     """
     Abstract Column Reference
     """
-    def __init__(self, scope: str, table_name: str, column_name: str,
-                 file_id: int, parent_id: INT = None,
+    def __init__(self, scope: MetadataReferenceScope, table_name: str,
+                 column_name: str, file_id: int, parent_id: INT = None,
                  timestamp: DATE = None) -> None:
         """
         Initialize the AbstractTableReference class
@@ -354,7 +355,8 @@ class MetadataRecord:
     """
     Metadata Record
     """
-    def __init__(self, id_: int, uri: str, scope: str = MetadataScope.dataset,
+    def __init__(self, id_: int, uri: str,
+                 scope: MetadataScope = MetadataScope.dataset,
                  metadata: str = '', mime_type: str = 'text/xml') -> None:
         """
         Initialize the MetadataRecord class
@@ -362,12 +364,12 @@ class MetadataRecord:
         super().__init__()
         self._id: int = id_
         self._uri: str = uri
-        self._scope: str = scope
+        self._scope: MetadataScope = scope
         self._metadata: str = metadata
         self._mime_type: str = mime_type
     # End init built-in
 
-    def as_record(self) -> tuple[int, str, str, str, str]:
+    def as_record(self) -> tuple[int, str, MetadataScope, str, str]:
         """
         As Record
         """
@@ -388,7 +390,8 @@ class Metadata:
         self._geopackage: GPKG = geopackage
     # End init built-in
 
-    def add_metadata(self, uri: str, scope: str = MetadataScope.dataset,
+    def add_metadata(self, uri: str,
+                     scope: MetadataScope = MetadataScope.dataset,
                      metadata: str = '', mime_type: str = 'text/xml') -> INT:
         """
         Add Metadata to the GeoPackage if the metadata extension enabled.

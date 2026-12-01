@@ -7,6 +7,8 @@ Type Hint Aliases
 from datetime import datetime
 from typing import Optional, TYPE_CHECKING, TypeAlias, Union
 
+from fudgeo.enumeration import ConstraintType
+
 
 if TYPE_CHECKING:  # pragma: no cover
     from fudgeo.geopkg import (
@@ -48,13 +50,10 @@ REFERENCES: TypeAlias = Union[REFERENCE, tuple[REFERENCE, ...], list[REFERENCE]]
 REFERENCE_ITERABLE: TypeAlias = Union[tuple[REFERENCE, ...], list[REFERENCE]]
 
 
-RECORDS: TypeAlias = list[
-    tuple[str, str, STRING, FLOAT, INT, FLOAT, INT, STRING]]
-CONSTRAINT: TypeAlias = Union[
-    'EnumerationConstraint', 'GlobConstraint', 'RangeConstraint']
-CONSTRAINTS: TypeAlias = Union[
-    CONSTRAINT, list[CONSTRAINT], tuple[CONSTRAINT, ...]]
-CONSTRAINT_ITERABLE: TypeAlias = Union[list[CONSTRAINT], tuple[CONSTRAINT, ...]]
+RECORDS: TypeAlias = list[tuple[ConstraintType, str, STRING, FLOAT, INT, FLOAT, INT, STRING]]
+CONSTRAINT: TypeAlias = Union['EnumerationConstraint', 'GlobConstraint', 'RangeConstraint']
+CONSTRAINTS: TypeAlias = CONSTRAINT | list[CONSTRAINT] | tuple[CONSTRAINT, ...]
+CONSTRAINT_ITERABLE: TypeAlias = list[CONSTRAINT] | tuple[CONSTRAINT, ...]
 
 
 NONES: TypeAlias = tuple[None, None, None, None]

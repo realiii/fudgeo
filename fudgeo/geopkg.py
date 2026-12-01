@@ -306,7 +306,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
     # End exists method
 
     def create_feature_class(self, name: str, srs: 'SpatialReferenceSystem',
-                             shape_type: str = ShapeType.point,
+                             shape_type: ShapeType = ShapeType.point,
                              z_enabled: bool = False, m_enabled: bool = False,
                              fields: FIELDS = (), description: str = '',
                              overwrite: bool = False,
@@ -388,7 +388,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
     # End schema property
 
     @staticmethod
-    def _build_geopackage(path: str, flavor: str, ogr_contents: bool,
+    def _build_geopackage(path: str, flavor: GPKGFlavors, ogr_contents: bool,
                           enable_metadata: bool, enable_schema: bool) \
             -> 'Connection':
         """
@@ -491,7 +491,7 @@ class GeoPackage(AbstractGeoPackage):
     # End exists method
 
     @classmethod
-    def create(cls, path: Union[Path, str], flavor: str = GPKGFlavors.esri,
+    def create(cls, path: Path | str, flavor: GPKGFlavors = GPKGFlavors.esri,
                ogr_contents: bool = False, enable_metadata: bool = False,
                enable_schema: bool = False) -> 'GeoPackage':
         """
@@ -588,7 +588,7 @@ class MemoryGeoPackage(AbstractGeoPackage):
 
     # noinspection unused-parameter
     @classmethod
-    def create(cls, path: str = MEMORY, flavor: str = GPKGFlavors.esri,
+    def create(cls, path: str = MEMORY, flavor: GPKGFlavors = GPKGFlavors.esri,
                ogr_contents: bool = False, enable_metadata: bool = False,
                enable_schema: bool = False) -> 'MemoryGeoPackage':
         """
