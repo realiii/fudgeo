@@ -112,6 +112,70 @@ def _add_st_functions(conn: 'Connection') -> None:
 # End _add_st_functions function
 
 
+class Field:
+    """
+    Field Object for GeoPackage
+    """
+    def __init__(self, name: str, data_type: str, size: INT = None,
+                 is_nullable: bool = True, default: Any = None, *,
+                 alias: STRING = None, comment: STRING = None) -> None:
+        """
+        Initialize the Field class
+        """
+        super().__init__()
+        self.name: str = name
+        self.data_type: str = data_type
+        self.size: INT = size
+        self.is_nullable: bool = is_nullable
+        self.default: Any = default
+        self.alias: STRING = alias
+        self.comment: STRING = comment
+    # End init built-in
+
+    def __repr__(self) -> str:
+        """
+        String representation
+        """
+        definition = f'{self.escaped_name} {self.data_type}'
+        is_type = self.data_type in (FieldType.blob, FieldType.text)
+        if self.size and is_type:
+            definition = f'{definition}({self.size})'
+        if default := self.default:
+            if is_type:
+                default = f"'{default}'"
+            definition = f'{definition} default {default}'
+        if not self.is_nullable:
+            definition = f'{definition} NOT NULL'
+        return definition
+    # End repr built-in
+
+    # noinspection method-overriding
+    def __eq__(self, other: 'Field') -> bool:
+        """
+        Equality Implementation
+        """
+        if not isinstance(other, self.__class__):  # pragma: no cover
+            return NotImplemented
+        return repr(self).casefold() == repr(other).casefold()
+    # End eq built-int
+
+    def __hash__(self) -> int:
+        """
+        Hash Implementation
+        """
+        return hash(repr(self).casefold())
+    # End hash built-in
+
+    @property
+    def escaped_name(self) -> str:
+        """
+        Escaped Name, only adds quotes if needed
+        """
+        return escape_name(self.name)
+    # End escaped_name property
+# End Field class
+
+
 class AbstractGeoPackage(metaclass=ABCMeta):
     """
     Abstract GeoPackage
@@ -1646,70 +1710,6 @@ class SpatialReferenceSystem:
                 self.org_coord_sys_id, self.definition, self.description)
     # End as_record method
 # End SpatialReferenceSystem class
-
-
-class Field:
-    """
-    Field Object for GeoPackage
-    """
-    def __init__(self, name: str, data_type: str, size: INT = None,
-                 is_nullable: bool = True, default: Any = None, *,
-                 alias: STRING = None, comment: STRING = None) -> None:
-        """
-        Initialize the Field class
-        """
-        super().__init__()
-        self.name: str = name
-        self.data_type: str = data_type
-        self.size: INT = size
-        self.is_nullable: bool = is_nullable
-        self.default: Any = default
-        self.alias: STRING = alias
-        self.comment: STRING = comment
-    # End init built-in
-
-    def __repr__(self) -> str:
-        """
-        String representation
-        """
-        definition = f'{self.escaped_name} {self.data_type}'
-        is_type = self.data_type in (FieldType.blob, FieldType.text)
-        if self.size and is_type:
-            definition = f'{definition}({self.size})'
-        if default := self.default:
-            if is_type:
-                default = f"'{default}'"
-            definition = f'{definition} default {default}'
-        if not self.is_nullable:
-            definition = f'{definition} NOT NULL'
-        return definition
-    # End repr built-in
-
-    # noinspection method-overriding
-    def __eq__(self, other: 'Field') -> bool:
-        """
-        Equality Implementation
-        """
-        if not isinstance(other, self.__class__):  # pragma: no cover
-            return NotImplemented
-        return repr(self).casefold() == repr(other).casefold()
-    # End eq built-int
-
-    def __hash__(self) -> int:
-        """
-        Hash Implementation
-        """
-        return hash(repr(self).casefold())
-    # End hash built-in
-
-    @property
-    def escaped_name(self) -> str:
-        """
-        Escaped Name, only adds quotes if needed
-        """
-        return escape_name(self.name)
-    # End escaped_name property
-# End Field class
 
 
 if __name__ == '__main__':  # pragma: no cover
