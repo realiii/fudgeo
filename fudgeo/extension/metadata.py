@@ -479,7 +479,7 @@ def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
     ids.update(ref.parent_id for ref in references if ref.parent_id)
     records = []
     cursor = conn.execute(SELECT_METADATA)
-    for record in cursor:
+    for record in cursor.fetchall():
         id_, *_ = record
         if id_ not in ids:
             continue
