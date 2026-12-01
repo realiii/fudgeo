@@ -704,8 +704,7 @@ class BaseTable:
         if not fields:
             return ''
         if not isinstance(fields, (list, tuple)):
-            # noinspection bad-assignment
-            fields: list['Field'] = [fields]
+            fields: list[Field] | list[str] = [fields]
         return f'{COMMA_SPACE}{COMMA_SPACE.join(repr(f) for f in fields)}'
     # End _column_names_types method
 
@@ -763,7 +762,7 @@ class BaseTable:
         return value
     # End _check_result method
 
-    def _remove_special(self, fields: list['Field']) -> list['Field']:
+    def _remove_special(self, fields: list[Field]) -> list[Field]:
         """
         Remove Special Fields
         """
@@ -774,7 +773,7 @@ class BaseTable:
         return fields
     # End _remove_special method
 
-    def _validate_fields(self, fields: Union['Field', str, FIELDS, FIELD_NAMES]) -> list['Field']:
+    def _validate_fields(self, fields: Field | str | FIELDS | FIELD_NAMES) -> list[Field]:
         """
         Validate Input Fields
         """
@@ -808,7 +807,7 @@ class BaseTable:
         return self.geopackage.connection.execute(sql)
     # End _execute_select method
 
-    def _include_primary(self, fields: list['Field']) -> list['Field']:
+    def _include_primary(self, fields: list[Field]) -> list[Field]:
         """
         Include Primary Field
         """
@@ -951,7 +950,7 @@ class BaseTable:
     # End is_empty property
 
     @cached_property
-    def primary_key_field(self) -> Optional['Field']:
+    def primary_key_field(self) -> Optional[Field]:
         """
         Primary Key Field
         """
@@ -964,7 +963,7 @@ class BaseTable:
     # End primary_key_field property
 
     @property
-    def fields(self) -> list['Field']:
+    def fields(self) -> list[Field]:
         """
         Fields
         """
@@ -993,14 +992,13 @@ class BaseTable:
         return [f.name for f in self.fields]
     # End field_names property
 
-    def add_fields(self, fields: FIELDS) -> bool:
+    def add_fields(self, fields: FIELDS | Field) -> bool:
         """
         Add Fields, requires field objects for full definition, does not
         support overwrite of existing fields.
         """
         if not isinstance(fields, (list, tuple)):
-            # noinspection bad-assignment
-            fields: list['Field'] = [fields]
+            fields: list[Field] = [fields]
         names = self._get_field_names()
         fields = [f for f in fields if
                   f.name.casefold() not in names and
@@ -1047,13 +1045,13 @@ class BaseTable:
         return True
     # End drop_fields method
 
-    def rename_field(self, field: Union['Field', str], name: str) -> bool:
+    def rename_field(self, field: Field | str, name: str) -> bool:
         """
         Rename a specified field to a new name, special fields are not renamed.
         """
         if not (fields := self._validate_fields(field)):
             return False
-        field: 'Field'
+        field: Field
         field, *_ = fields
         new_name = escape_name(str(name))
         names = self._get_field_names()
@@ -1215,7 +1213,7 @@ class Table(BaseTable):
         no (valid) fields / field names provided and no primary key included
         or there is no primary key.
         """
-        fields: list['Field'] = self._validate_fields(fields)
+        fields: list[Field] = self._validate_fields(fields)
         if include_primary:
             fields = self._include_primary(fields)
         if not fields:
@@ -1261,7 +1259,7 @@ class FeatureClass(BaseTable):
         return f'rtree_{self.name}_{self.geometry_column_name}'
     # End _spatial_index_name property
 
-    def _remove_special(self, fields: list['Field']) -> list['Field']:
+    def _remove_special(self, fields: list[Field]) -> list[Field]:
         """
         Remove Special Fields
         """
@@ -1640,7 +1638,7 @@ class FeatureClass(BaseTable):
         no (valid) fields / field names provided, no primary key included
         or there is no primary key, and no geometry included.
         """
-        fields: list['Field'] = self._validate_fields(fields)
+        fields: list[Field] = self._validate_fields(fields)
         if include_primary:
             fields = self._include_primary(fields)
         field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
