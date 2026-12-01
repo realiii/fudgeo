@@ -90,7 +90,7 @@ def _register_geometry() -> None:
 
 def _register_numpy_integers() -> None:
     """
-    Register numpy integers
+    Register NumPy integers
     """
     for int_type in (
             int8, int16, int32, int64,
@@ -112,16 +112,80 @@ def _add_st_functions(conn: 'Connection') -> None:
 # End _add_st_functions function
 
 
+class Field:
+    """
+    Field Object for GeoPackage
+    """
+    def __init__(self, name: str, data_type: str, size: INT = None,
+                 is_nullable: bool = True, default: Any = None, *,
+                 alias: STRING = None, comment: STRING = None) -> None:
+        """
+        Initialize the Field class
+        """
+        super().__init__()
+        self.name: str = name
+        self.data_type: str = data_type
+        self.size: INT = size
+        self.is_nullable: bool = is_nullable
+        self.default: Any = default
+        self.alias: STRING = alias
+        self.comment: STRING = comment
+    # End init built-in
+
+    def __repr__(self) -> str:
+        """
+        String representation
+        """
+        definition = f'{self.escaped_name} {self.data_type}'
+        is_type = self.data_type in (FieldType.blob, FieldType.text)
+        if self.size and is_type:
+            definition = f'{definition}({self.size})'
+        if default := self.default:
+            if is_type:
+                default = f"'{default}'"
+            definition = f'{definition} default {default}'
+        if not self.is_nullable:
+            definition = f'{definition} NOT NULL'
+        return definition
+    # End repr built-in
+
+    # noinspection method-overriding
+    def __eq__(self, other: 'Field') -> bool:
+        """
+        Equality Implementation
+        """
+        if not isinstance(other, self.__class__):  # pragma: no cover
+            return NotImplemented
+        return repr(self).casefold() == repr(other).casefold()
+    # End eq built-int
+
+    def __hash__(self) -> int:
+        """
+        Hash Implementation
+        """
+        return hash(repr(self).casefold())
+    # End hash built-in
+
+    @property
+    def escaped_name(self) -> str:
+        """
+        Escaped Name, only adds quotes if needed
+        """
+        return escape_name(self.name)
+    # End escaped_name property
+# End Field class
+
+
 class AbstractGeoPackage(metaclass=ABCMeta):
     """
     Abstract GeoPackage
     """
-    def __init__(self, path: Union[Path, str]) -> None:
+    def __init__(self, path: Path | str) -> None:
         """
         Initialize the AbstractGeoPackage class
         """
         super().__init__()
-        self._path: Union[Path, str] = path
+        self._path: Path | str = path
         self._conn: Optional['Connection'] = None
     # End init built-in
 
@@ -219,7 +283,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
 
     @property
     @abstractmethod
-    def path(self) -> Union[Path, str]:  # pragma: no cover
+    def path(self) -> Path | str:  # pragma: no cover
         """
         Path
         """
@@ -449,7 +513,7 @@ class GeoPackage(AbstractGeoPackage):
     """
     GeoPackage
     """
-    def __init__(self, path: Union[Path, str]) -> None:
+    def __init__(self, path: Path | str) -> None:
         """
         Initialize the GeoPackage class
         """
@@ -633,15 +697,14 @@ class BaseTable:
     # End len built-in
 
     @staticmethod
-    def _column_names_types(fields: FIELDS) -> str:
+    def _column_names_types(fields: FIELDS | str) -> str:
         """
         Column Names and Types
         """
         if not fields:
             return ''
         if not isinstance(fields, (list, tuple)):
-            # noinspection bad-assignment
-            fields: list['Field'] = [fields]
+            fields: list[Field] | list[str] = [fields]
         return f'{COMMA_SPACE}{COMMA_SPACE.join(repr(f) for f in fields)}'
     # End _column_names_types method
 
@@ -699,7 +762,7 @@ class BaseTable:
         return value
     # End _check_result method
 
-    def _remove_special(self, fields: list['Field']) -> list['Field']:
+    def _remove_special(self, fields: list[Field]) -> list[Field]:
         """
         Remove Special Fields
         """
@@ -710,17 +773,17 @@ class BaseTable:
         return fields
     # End _remove_special method
 
-    def _validate_fields(self, fields: Union['Field', str, FIELDS, FIELD_NAMES]) -> list['Field']:
+    def _validate_fields(self, fields: Field | str | FIELDS | FIELD_NAMES) -> list[Field]:
         """
         Validate Input Fields
         """
         keepers = []
         field_lookup = {f.name.casefold(): f for f in self.fields}
         if not isinstance(fields, (list, tuple)):
-            # noinspection bad-assignment
-            fields: list['Field'] = [fields]
+            fields = [fields]
         for f in fields:
             if not isinstance(f, (Field, str)):
+                # noinspection unreachable-code
                 continue
             name = getattr(f, 'name', f).casefold()
             field = field_lookup.get(name)
@@ -744,7 +807,7 @@ class BaseTable:
         return self.geopackage.connection.execute(sql)
     # End _execute_select method
 
-    def _include_primary(self, fields: list['Field']) -> list['Field']:
+    def _include_primary(self, fields: list[Field]) -> list[Field]:
         """
         Include Primary Field
         """
@@ -806,11 +869,12 @@ class BaseTable:
         sql = f"""DELETE FROM {self.escaped_name}"""
         if where_clause:
             sql = f"""{sql} WHERE {where_clause}"""
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(sql)
     # End delete method
 
-    def add_attribute_index(self, name: str, fields: Union[FIELDS, FIELD_NAMES],
+    def add_attribute_index(self, name: str, fields: FIELDS | FIELD_NAMES,
                             is_unique: bool = False, is_ascending: bool = True) -> bool:
         """
         Add Attribute Index if it does not already exist
@@ -824,11 +888,12 @@ class BaseTable:
         else:
             sql = CREATE_INDEX
         if is_ascending:
-            short = ''
+            order = ''
         else:
-            short = ' DESC'
+            order = ' DESC'
         field_names = COMMA_SPACE.join(
-            f'{f.escaped_name}{short}' for f in fields)
+            f'{f.escaped_name}{order}' for f in fields)
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(sql.format(
                 escape_name(name), self.escaped_name, field_names))
@@ -841,6 +906,7 @@ class BaseTable:
         """
         if not self._check_index_exists(name):
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(DROP_INDEX.format(escape_name(name)))
         return True
@@ -887,7 +953,7 @@ class BaseTable:
     # End is_empty property
 
     @cached_property
-    def primary_key_field(self) -> Optional['Field']:
+    def primary_key_field(self) -> Optional[Field]:
         """
         Primary Key Field
         """
@@ -900,7 +966,7 @@ class BaseTable:
     # End primary_key_field property
 
     @property
-    def fields(self) -> list['Field']:
+    def fields(self) -> list[Field]:
         """
         Fields
         """
@@ -929,20 +995,20 @@ class BaseTable:
         return [f.name for f in self.fields]
     # End field_names property
 
-    def add_fields(self, fields: FIELDS) -> bool:
+    def add_fields(self, fields: FIELDS | Field) -> bool:
         """
         Add Fields, requires field objects for full definition, does not
         support overwrite of existing fields.
         """
         if not isinstance(fields, (list, tuple)):
-            # noinspection bad-assignment
-            fields: list['Field'] = [fields]
+            fields: list[Field] = [fields]
         names = self._get_field_names()
         fields = [f for f in fields if
                   f.name.casefold() not in names and
                   f.escaped_name.casefold() not in names]
         if not fields:
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             for field in fields:
                 conn.execute(ADD_COLUMN.format(
@@ -960,7 +1026,7 @@ class BaseTable:
         return names
     # End _get_field_names method
 
-    def drop_fields(self, fields: Union[FIELDS, FIELD_NAMES]) -> bool:
+    def drop_fields(self, fields: FIELDS | FIELD_NAMES) -> bool:
         """
         Drop Fields, can use field objects or field names.  Special fields
         cannot be removed using this method.  Removing fields which participate
@@ -968,6 +1034,7 @@ class BaseTable:
         """
         if not (fields := self._validate_fields(fields)):
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             for field in fields:
                 conn.execute(DROP_COLUMN.format(
@@ -983,18 +1050,19 @@ class BaseTable:
         return True
     # End drop_fields method
 
-    def rename_field(self, field: Union['Field', str], name: str) -> bool:
+    def rename_field(self, field: Field | str, name: str) -> bool:
         """
         Rename a specified field to a new name, special fields are not renamed.
         """
         if not (fields := self._validate_fields(field)):
             return False
-        field: 'Field'
+        field: Field
         field, *_ = fields
         new_name = escape_name(str(name))
         names = self._get_field_names()
         if name.casefold() in names or new_name.casefold() in names:
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(RENAME_COLUMN.format(
                 self.escaped_name, field.escaped_name, new_name))
@@ -1067,6 +1135,7 @@ class Table(BaseTable):
         """
         cls._validate_overwrite(geopackage, name=name, overwrite=overwrite)
         cols = cls._column_names_types(fields)
+        # noinspection bad-context-manager
         with geopackage.connection as conn:
             escaped_name = escape_name(name)
             pk_name = check_primary_name(pk_name)
@@ -1092,6 +1161,7 @@ class Table(BaseTable):
         """
         Drop table from GeoPackage
         """
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             self._drop(
                 conn=conn, sql=REMOVE_TABLE, geom_name='', name=self.name,
@@ -1105,6 +1175,7 @@ class Table(BaseTable):
         Rename Table
         """
         self._validate_overwrite(self.geopackage, name=name, overwrite=False)
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             self._rename(
                 conn=conn, sql=RENAME_TABLE, new_name=name,
@@ -1132,6 +1203,7 @@ class Table(BaseTable):
             overwrite=overwrite, **kwargs)
         insert_sql, select_sql = self._make_copy_sql(target, where_clause)
         cursor = self.geopackage.connection.execute(select_sql)
+        # noinspection bad-context-manager
         with target.geopackage.connection as conn:
             while records := cursor.fetchmany(FETCH_SIZE):
                 conn.executemany(insert_sql, records)
@@ -1140,7 +1212,7 @@ class Table(BaseTable):
         return target
     # End copy method
 
-    def select(self, fields: Union[FIELDS, FIELD_NAMES] = (),
+    def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_primary: bool = False,
                limit: INT = None) -> 'Cursor':
         """
@@ -1151,7 +1223,7 @@ class Table(BaseTable):
         no (valid) fields / field names provided and no primary key included
         or there is no primary key.
         """
-        fields: list['Field'] = self._validate_fields(fields)
+        fields: list[Field] = self._validate_fields(fields)
         if include_primary:
             fields = self._include_primary(fields)
         if not fields:
@@ -1197,7 +1269,7 @@ class FeatureClass(BaseTable):
         return f'rtree_{self.name}_{self.geometry_column_name}'
     # End _spatial_index_name property
 
-    def _remove_special(self, fields: list['Field']) -> list['Field']:
+    def _remove_special(self, fields: list[Field]) -> list[Field]:
         """
         Remove Special Fields
         """
@@ -1285,6 +1357,7 @@ class FeatureClass(BaseTable):
         """
         Add or Remove Spatial Index
         """
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             func(conn=conn, feature_class=self)
         delattr(self, 'has_spatial_index')
@@ -1310,7 +1383,7 @@ class FeatureClass(BaseTable):
     # End drop_spatial_index method
 
     @classmethod
-    def create(cls, geopackage: GPKG, name: str, shape_type: str,
+    def create(cls, geopackage: GPKG, name: str, shape_type: ShapeType,
                srs: 'SpatialReferenceSystem', z_enabled: bool = False,
                m_enabled: bool = False, fields: FIELDS = (),
                description: str = '', overwrite: bool = False,
@@ -1321,6 +1394,7 @@ class FeatureClass(BaseTable):
         """
         cls._validate_overwrite(geopackage, name=name, overwrite=overwrite)
         cols = cls._column_names_types(fields)
+        # noinspection bad-context-manager
         with geopackage.connection as conn:
             escaped_name = escape_name(name)
             geom_name = check_geometry_name(geom_name)
@@ -1357,6 +1431,7 @@ class FeatureClass(BaseTable):
         """
         Drop feature class from GeoPackage
         """
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             self._drop(
                 conn=conn, sql=REMOVE_FEATURE_CLASS,
@@ -1371,6 +1446,7 @@ class FeatureClass(BaseTable):
         Rename Feature Class
         """
         self._validate_overwrite(self.geopackage, name=name, overwrite=False)
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             has_index = self.has_spatial_index
             self._rename(
@@ -1496,6 +1572,7 @@ class FeatureClass(BaseTable):
         if not len(value) == 4:  # pragma: nocover
             raise ValueError('The tuple/list of values must have four values')
         value = [None if v is None or isnan(v) else v for v in value]
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(UPDATE_EXTENT, tuple([*value, self.name]))
     # End extent property
@@ -1518,6 +1595,7 @@ class FeatureClass(BaseTable):
             overwrite=overwrite, geopackage=geopackage, geom_name=geom_name,
             pk_name=pk_name, **kwargs)
         cursor = self.geopackage.connection.execute(select_sql)
+        # noinspection bad-context-manager
         with (target.geopackage.connection as conn,
               ExecuteMany(connection=conn, table=target) as executor):
             srs_id = target.spatial_reference_system.srs_id
@@ -1550,6 +1628,7 @@ class FeatureClass(BaseTable):
         insert_sql, select_sql, target = self._shared_create(
             name=name, overwrite=overwrite, geopackage=geopackage, **kwargs)
         cursor = self.geopackage.connection.execute(select_sql)
+        # noinspection bad-context-manager
         with (target.geopackage.connection as conn,
               ExecuteMany(connection=conn, table=target) as executor):
             srs_id = target.spatial_reference_system.srs_id
@@ -1565,7 +1644,7 @@ class FeatureClass(BaseTable):
         return target
     # End explode method
 
-    def select(self, fields: Union[FIELDS, FIELD_NAMES] = (),
+    def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_geometry: bool = True,
                include_primary: bool = False, limit: INT = None) -> 'Cursor':
         """
@@ -1576,7 +1655,7 @@ class FeatureClass(BaseTable):
         no (valid) fields / field names provided, no primary key included
         or there is no primary key, and no geometry included.
         """
-        fields: list['Field'] = self._validate_fields(fields)
+        fields: list[Field] = self._validate_fields(fields)
         if include_primary:
             fields = self._include_primary(fields)
         field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
@@ -1620,7 +1699,7 @@ class SpatialReferenceSystem:
         """
         Equals
         """
-        if not isinstance(other, SpatialReferenceSystem):  # pragma: no cover
+        if not isinstance(other, self.__class__):  # pragma: no cover
             return NotImplemented
         getter = itemgetter(*(1, 2, 3, 4))
         return getter(self.as_record()) == getter(other.as_record())
@@ -1646,70 +1725,6 @@ class SpatialReferenceSystem:
                 self.org_coord_sys_id, self.definition, self.description)
     # End as_record method
 # End SpatialReferenceSystem class
-
-
-class Field:
-    """
-    Field Object for GeoPackage
-    """
-    def __init__(self, name: str, data_type: str, size: INT = None,
-                 is_nullable: bool = True, default: Any = None, *,
-                 alias: STRING = None, comment: STRING = None) -> None:
-        """
-        Initialize the Field class
-        """
-        super().__init__()
-        self.name: str = name
-        self.data_type: str = data_type
-        self.size: INT = size
-        self.is_nullable: bool = is_nullable
-        self.default: Any = default
-        self.alias: STRING = alias
-        self.comment: STRING = comment
-    # End init built-in
-
-    def __repr__(self) -> str:
-        """
-        String representation
-        """
-        definition = f'{self.escaped_name} {self.data_type}'
-        is_type = self.data_type in (FieldType.blob, FieldType.text)
-        if self.size and is_type:
-            definition = f'{definition}({self.size})'
-        if default := self.default:
-            if is_type:
-                default = f"'{default}'"
-            definition = f'{definition} default {default}'
-        if not self.is_nullable:
-            definition = f'{definition} NOT NULL'
-        return definition
-    # End repr built-in
-
-    # noinspection method-overriding
-    def __eq__(self, other: 'Field') -> bool:
-        """
-        Equality Implementation
-        """
-        if not isinstance(other, self.__class__):  # pragma: no cover
-            return NotImplemented
-        return repr(self).casefold() == repr(other).casefold()
-    # End eq built-int
-
-    def __hash__(self) -> int:
-        """
-        Hash Implementation
-        """
-        return hash(repr(self).casefold())
-    # End hash built-in
-
-    @property
-    def escaped_name(self) -> str:
-        """
-        Escaped Name, only adds quotes if needed
-        """
-        return escape_name(self.name)
-    # End escaped_name property
-# End Field class
 
 
 if __name__ == '__main__':  # pragma: no cover

@@ -398,6 +398,7 @@ class Metadata:
         """
         if not self._geopackage.is_metadata_enabled:
             return None
+        # noinspection bad-context-manager
         with self._geopackage.connection as conn:
             conn.execute(INSERT_METADATA, (scope, uri, mime_type, metadata))
         cursor = conn.execute(SELECT_MAX_METADATA_ID)
@@ -417,6 +418,7 @@ class Metadata:
         for reference in references:
             reference.validate(self._geopackage)
             records.append(reference.as_record())
+        # noinspection bad-context-manager
         with self._geopackage.connection as conn:
             conn.executemany(INSERT_METADATA_REFERENCE, records)
     # End add_references method
@@ -432,6 +434,7 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
     # noinspection protected-member
     is_same = source._check_same_geopackage(
         source.geopackage, target.geopackage)
+    # noinspection bad-context-manager
     with source.geopackage.connection as conn:
         if not has_metadata(conn, name=source.name):
             return
@@ -476,7 +479,7 @@ def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
     ids.update(ref.parent_id for ref in references if ref.parent_id)
     records = []
     cursor = conn.execute(SELECT_METADATA)
-    for record in cursor:
+    for record in cursor.fetchall():
         id_, *_ = record
         if id_ not in ids:
             continue
