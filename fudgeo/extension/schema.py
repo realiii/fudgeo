@@ -7,10 +7,10 @@ Schema Extension
 from abc import ABCMeta, abstractmethod
 from numbers import Number
 from sqlite3 import IntegrityError
-from typing import TYPE_CHECKING, Union
+from typing import TYPE_CHECKING
 
 from fudgeo.alias import (
-    CONSTRAINTS, CONSTRAINT_ITERABLE, GPKG, RECORDS, STRING, TABLE)
+    CONSTRAINTS, CONSTRAINT_ITERABLE, GPKG, NAMES, RECORDS, STRING, TABLE)
 from fudgeo.enumeration import ConstraintType, FieldPropertyType, FieldType
 from fudgeo.extension.util import add_extensions, has_table_checker
 from fudgeo.sql import (
@@ -71,8 +71,8 @@ class EnumerationConstraint(AbstractConstraint):
     """
     Enumeration Constraint
     """
-    def __init__(self, name: str, values: Union[list, tuple],
-                 descriptions: Union[list[str], tuple[str, ...]] = ()) -> None:
+    def __init__(self, name: str, values: list | tuple,
+                 descriptions: NAMES = ()) -> None:
         """
         Initialize the EnumerationConstraint class
         """

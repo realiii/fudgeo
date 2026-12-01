@@ -6,7 +6,7 @@ Points
 
 from math import isnan, nan
 from struct import pack, unpack
-from typing import Any, ClassVar, Iterator, TYPE_CHECKING, Union
+from typing import Any, ClassVar, Iterator, TYPE_CHECKING
 
 from fudgeo.alias import BYTE_ARRAY, DOUBLE, QUADRUPLE, TRIPLE
 from fudgeo.constant import (
@@ -55,7 +55,7 @@ class Point(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, DOUBLE]]:
+    def __geo_interface__(self) -> dict[str, str | DOUBLE]:
         """
         Geo Interface
         """
@@ -186,7 +186,7 @@ class PointZ(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, TRIPLE]]:
+    def __geo_interface__(self) -> dict[str, str | TRIPLE]:
         """
         Geo Interface
         """
@@ -317,7 +317,7 @@ class PointM(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, TRIPLE]]:
+    def __geo_interface__(self) -> dict[str, str | TRIPLE]:
         """
         Geo Interface
         """
@@ -450,7 +450,7 @@ class PointZM(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, QUADRUPLE]]:
+    def __geo_interface__(self) -> dict[str, str | QUADRUPLE]:
         """
         Geo Interface
         """

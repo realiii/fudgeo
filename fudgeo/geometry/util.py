@@ -8,7 +8,7 @@ from functools import lru_cache
 from math import nan
 # noinspection pep8-naming
 from struct import error as StructError, pack, unpack
-from typing import Any, Callable, TYPE_CHECKING, Union
+from typing import Any, Callable, TYPE_CHECKING
 from warnings import catch_warnings, simplefilter
 
 try:
@@ -239,8 +239,7 @@ EMPTY_ENVELOPE: Envelope = Envelope(
     code=0, srs_id=0, min_x=nan, max_x=nan, min_y=nan, max_y=nan)
 
 
-def lazy_unpack(cls: Any, value: Union[bytes, bytearray],
-                dimension: int) -> Any:
+def lazy_unpack(cls: Any, value: bytes | bytearray, dimension: int) -> Any:
     """
     Unpack just the header and envelope, adding data to class for later use.
     """
@@ -370,7 +369,7 @@ def make_header(srs_id: int, is_empty: bool, envelope_code: int = 0) -> bytes:
 
 
 @lru_cache(maxsize=None)
-def unpack_header(view: Union[bytes, memoryview]) -> tuple[int, int, int, bool]:
+def unpack_header(view: bytes | memoryview) -> tuple[int, int, int, bool]:
     """
     Cached Unpacking of a GeoPackage Geometry Header
     """
@@ -604,7 +603,7 @@ def _envelope_xyzm(srs_id: int, xs: ndarray, ys: ndarray,
 # End _envelope_xyzm function
 
 
-ENV_GEOM: dict[int, Callable[[Union[GEOMS, GEOMS_Z, GEOMS_M, GEOMS_ZM]], Envelope]] = {
+ENV_GEOM: dict[int, Callable[[GEOMS | GEOMS_Z | GEOMS_M | GEOMS_ZM], Envelope]] = {
     EnvelopeCode.empty: lambda _: EMPTY_ENVELOPE,
     EnvelopeCode.xy: envelope_from_geometries,
     EnvelopeCode.xyz: envelope_from_geometries_z,
