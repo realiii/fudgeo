@@ -783,6 +783,7 @@ class BaseTable:
             fields = [fields]
         for f in fields:
             if not isinstance(f, (Field, str)):
+                # noinspection unreachable-code
                 continue
             name = getattr(f, 'name', f).casefold()
             field = field_lookup.get(name)
@@ -868,6 +869,7 @@ class BaseTable:
         sql = f"""DELETE FROM {self.escaped_name}"""
         if where_clause:
             sql = f"""{sql} WHERE {where_clause}"""
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(sql)
     # End delete method
@@ -903,6 +905,7 @@ class BaseTable:
         """
         if not self._check_index_exists(name):
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(DROP_INDEX.format(escape_name(name)))
         return True
@@ -1004,6 +1007,7 @@ class BaseTable:
                   f.escaped_name.casefold() not in names]
         if not fields:
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             for field in fields:
                 conn.execute(ADD_COLUMN.format(
@@ -1029,6 +1033,7 @@ class BaseTable:
         """
         if not (fields := self._validate_fields(fields)):
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             for field in fields:
                 conn.execute(DROP_COLUMN.format(
@@ -1056,6 +1061,7 @@ class BaseTable:
         names = self._get_field_names()
         if name.casefold() in names or new_name.casefold() in names:
             return False
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(RENAME_COLUMN.format(
                 self.escaped_name, field.escaped_name, new_name))
@@ -1128,6 +1134,7 @@ class Table(BaseTable):
         """
         cls._validate_overwrite(geopackage, name=name, overwrite=overwrite)
         cols = cls._column_names_types(fields)
+        # noinspection bad-context-manager
         with geopackage.connection as conn:
             escaped_name = escape_name(name)
             pk_name = check_primary_name(pk_name)
@@ -1153,6 +1160,7 @@ class Table(BaseTable):
         """
         Drop table from GeoPackage
         """
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             self._drop(
                 conn=conn, sql=REMOVE_TABLE, geom_name='', name=self.name,
@@ -1166,6 +1174,7 @@ class Table(BaseTable):
         Rename Table
         """
         self._validate_overwrite(self.geopackage, name=name, overwrite=False)
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             self._rename(
                 conn=conn, sql=RENAME_TABLE, new_name=name,
@@ -1193,6 +1202,7 @@ class Table(BaseTable):
             overwrite=overwrite, **kwargs)
         insert_sql, select_sql = self._make_copy_sql(target, where_clause)
         cursor = self.geopackage.connection.execute(select_sql)
+        # noinspection bad-context-manager
         with target.geopackage.connection as conn:
             while records := cursor.fetchmany(FETCH_SIZE):
                 conn.executemany(insert_sql, records)
@@ -1346,6 +1356,7 @@ class FeatureClass(BaseTable):
         """
         Add or Remove Spatial Index
         """
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             func(conn=conn, feature_class=self)
         delattr(self, 'has_spatial_index')
@@ -1382,6 +1393,7 @@ class FeatureClass(BaseTable):
         """
         cls._validate_overwrite(geopackage, name=name, overwrite=overwrite)
         cols = cls._column_names_types(fields)
+        # noinspection bad-context-manager
         with geopackage.connection as conn:
             escaped_name = escape_name(name)
             geom_name = check_geometry_name(geom_name)
@@ -1418,6 +1430,7 @@ class FeatureClass(BaseTable):
         """
         Drop feature class from GeoPackage
         """
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             self._drop(
                 conn=conn, sql=REMOVE_FEATURE_CLASS,
@@ -1432,6 +1445,7 @@ class FeatureClass(BaseTable):
         Rename Feature Class
         """
         self._validate_overwrite(self.geopackage, name=name, overwrite=False)
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             has_index = self.has_spatial_index
             self._rename(
@@ -1557,6 +1571,7 @@ class FeatureClass(BaseTable):
         if not len(value) == 4:  # pragma: nocover
             raise ValueError('The tuple/list of values must have four values')
         value = [None if v is None or isnan(v) else v for v in value]
+        # noinspection bad-context-manager
         with self.geopackage.connection as conn:
             conn.execute(UPDATE_EXTENT, tuple([*value, self.name]))
     # End extent property
@@ -1579,6 +1594,7 @@ class FeatureClass(BaseTable):
             overwrite=overwrite, geopackage=geopackage, geom_name=geom_name,
             pk_name=pk_name, **kwargs)
         cursor = self.geopackage.connection.execute(select_sql)
+        # noinspection bad-context-manager
         with (target.geopackage.connection as conn,
               ExecuteMany(connection=conn, table=target) as executor):
             srs_id = target.spatial_reference_system.srs_id
@@ -1611,6 +1627,7 @@ class FeatureClass(BaseTable):
         insert_sql, select_sql, target = self._shared_create(
             name=name, overwrite=overwrite, geopackage=geopackage, **kwargs)
         cursor = self.geopackage.connection.execute(select_sql)
+        # noinspection bad-context-manager
         with (target.geopackage.connection as conn,
               ExecuteMany(connection=conn, table=target) as executor):
             srs_id = target.spatial_reference_system.srs_id
