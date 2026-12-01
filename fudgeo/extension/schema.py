@@ -281,6 +281,7 @@ class Schema:
         element = self._get_element(table_name)
         self._check_column_name(element, column_name)
         if self._has_column_definition(table_name, column_name):
+            # noinspection bad-context-manager
             with self._geopackage.connection as conn:
                 conn.execute(UPDATE_COLUMN_DEFINITION.format(prop_name),
                              (value, table_name, column_name))
@@ -293,6 +294,7 @@ class Schema:
         """
         Has Column Definition
         """
+        # noinspection bad-context-manager
         with self._geopackage.connection as conn:
             cursor = conn.execute(
                 HAS_COLUMN_DEFINITION, (table_name, column_name))
@@ -321,6 +323,7 @@ class Schema:
             prop_names = ('name', 'title', 'description', 'mime_type',
                           'constraint_name')
             sql = UPDATE_COLUMN_DEFINITION
+            # noinspection bad-context-manager
             with self._geopackage.connection as conn:
                 for prop_name, value in zip(prop_names, values):
                     if value is None:
@@ -331,6 +334,7 @@ class Schema:
             record = (table_name, column_name, name, title,
                       description, mime_type, constraint_name)
             sql = INSERT_COLUMN_DEFINITION
+            # noinspection bad-context-manager
             with self._geopackage.connection as conn:
                 conn.execute(sql, record)
     # End add_column_definition method
@@ -382,6 +386,7 @@ class Schema:
         for constraint in constraints:
             constraint.validate()
             records.extend(constraint.as_records())
+        # noinspection bad-context-manager
         with self._geopackage.connection as conn:
             try:
                 conn.executemany(INSERT_COLUMN_CONSTRAINTS, records)
@@ -404,6 +409,7 @@ def copy_schema(source: TABLE, target: TABLE) -> None:
     # noinspection protected-member
     is_same = source._check_same_geopackage(
         source.geopackage, target.geopackage)
+    # noinspection bad-context-manager
     with source.geopackage.connection as conn:
         if not has_schema(conn, name=source.name):
             return
@@ -413,6 +419,7 @@ def copy_schema(source: TABLE, target: TABLE) -> None:
         record.table_name = target.name
     if not is_same:
         names = {name for _, name, *_ in constraints}
+        # noinspection bad-context-manager
         with target.geopackage.connection as conn:
             cursor = conn.execute(SELECT_DISTINCT_CONSTRAINT_NAMES)
             target_names = {name for name, in cursor.fetchall()}

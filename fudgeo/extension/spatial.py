@@ -100,10 +100,11 @@ def _find_bounds(geometry: bytes) -> Union[QUADRUPLE, NONES]:
     except KeyError:  # pragma: no cover
         return None, None, None, None
     if prefix in POINT_PREFIXES:
-        # noinspection protected-member
+        # noinspection unresolved-references,protected-member
         x, y, *_ = geom_type._unpack(view[offset:])
         return x, x, y, y
     else:
+        # noinspection bad-argument-type
         envelope = geom_type.from_gpkg(view).envelope
         return envelope.min_x, envelope.max_x, envelope.min_y, envelope.max_y
 # End _find_bounds function
