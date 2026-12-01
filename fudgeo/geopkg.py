@@ -180,12 +180,12 @@ class AbstractGeoPackage(metaclass=ABCMeta):
     """
     Abstract GeoPackage
     """
-    def __init__(self, path: Union[Path, str]) -> None:
+    def __init__(self, path: Path | str) -> None:
         """
         Initialize the AbstractGeoPackage class
         """
         super().__init__()
-        self._path: Union[Path, str] = path
+        self._path: Path | str = path
         self._conn: Optional['Connection'] = None
     # End init built-in
 
@@ -283,7 +283,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
 
     @property
     @abstractmethod
-    def path(self) -> Union[Path, str]:  # pragma: no cover
+    def path(self) -> Path | str:  # pragma: no cover
         """
         Path
         """
@@ -513,7 +513,7 @@ class GeoPackage(AbstractGeoPackage):
     """
     GeoPackage
     """
-    def __init__(self, path: Union[Path, str]) -> None:
+    def __init__(self, path: Path | str) -> None:
         """
         Initialize the GeoPackage class
         """
@@ -697,7 +697,7 @@ class BaseTable:
     # End len built-in
 
     @staticmethod
-    def _column_names_types(fields: FIELDS) -> str:
+    def _column_names_types(fields: FIELDS | str) -> str:
         """
         Column Names and Types
         """
@@ -873,7 +873,7 @@ class BaseTable:
             conn.execute(sql)
     # End delete method
 
-    def add_attribute_index(self, name: str, fields: Union[FIELDS, FIELD_NAMES],
+    def add_attribute_index(self, name: str, fields: FIELDS | FIELD_NAMES,
                             is_unique: bool = False, is_ascending: bool = True) -> bool:
         """
         Add Attribute Index if it does not already exist
@@ -1022,7 +1022,7 @@ class BaseTable:
         return names
     # End _get_field_names method
 
-    def drop_fields(self, fields: Union[FIELDS, FIELD_NAMES]) -> bool:
+    def drop_fields(self, fields: FIELDS | FIELD_NAMES) -> bool:
         """
         Drop Fields, can use field objects or field names.  Special fields
         cannot be removed using this method.  Removing fields which participate
@@ -1202,7 +1202,7 @@ class Table(BaseTable):
         return target
     # End copy method
 
-    def select(self, fields: Union[FIELDS, FIELD_NAMES] = (),
+    def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_primary: bool = False,
                limit: INT = None) -> 'Cursor':
         """
@@ -1627,7 +1627,7 @@ class FeatureClass(BaseTable):
         return target
     # End explode method
 
-    def select(self, fields: Union[FIELDS, FIELD_NAMES] = (),
+    def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_geometry: bool = True,
                include_primary: bool = False, limit: INT = None) -> 'Cursor':
         """
