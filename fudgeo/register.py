@@ -75,7 +75,7 @@ def geopackage_registration(connection: 'Connection') -> None:
     """
     GeoPackage Registration for Geometry, NumPy Integers, datetime, and date
     """
-    _register_geometry()
+    _register_fudgeo_geometry()
     _register_numpy_integers()
     _add_st_functions(connection)
     register_converter('timestamp', _convert_datetime)
@@ -86,28 +86,25 @@ def geopackage_registration(connection: 'Connection') -> None:
 # End geopackage_registration function
 
 
-def _adapt_geometry(val: 'AbstractGeometry') -> bytes:
+def _adapt_fudgeo_geometry(val: 'AbstractGeometry') -> bytes:
     """
-    Adapt Geometry to GeoPackage
+    Adapt fudgeo Geometry to GeoPackage
     """
     return val.to_gpkg()
-# End _adapt_geometry function
+# End _adapt_fudgeo_geometry function
 
 
-def _register_geometry() -> None:
+
+
+def _register_fudgeo_geometry() -> None:
     """
-    Register adapters and converters for geometry / geopackage
+    Register adapters and converters with SQLite for fudgeo geometry
     """
-    classes = (
-        Point, PointZ, PointM, PointZM, MultiPoint, MultiPointZ, MultiPointM,
-        MultiPointZM, LineString, LineStringZ, LineStringM, LineStringZM,
-        MultiLineString, MultiLineStringZ, MultiLineStringM, MultiLineStringZM,
-        Polygon, PolygonZ, PolygonM, PolygonZM, MultiPolygon, MultiPolygonZ,
-        MultiPolygonM, MultiPolygonZM)
-    for cls in classes:
-        register_adapter(cls, _adapt_geometry)
-        register_converter(cls.__name__, cls.from_gpkg)
-# End _register_geometry function
+    for lookup in FUDGEO_GEOMETRY_LOOKUP.values():
+        for cls in lookup.values():
+            register_adapter(cls, _adapt_fudgeo_geometry)
+            register_converter(cls.__name__, cls.from_gpkg)
+# End _register_fudgeo_geometry function
 
 
 def _register_numpy_integers() -> None:
