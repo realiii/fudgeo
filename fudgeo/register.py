@@ -12,7 +12,18 @@ from numpy import (
     int16, int32, int64, int8, int_, intc, intp, long, longlong, short, uint,
     uint16, uint32, uint64, uint8, uintc, uintp, ulong, ulonglong, ushort)
 
-from fudgeo.constant import EMPTY
+from fudgeo.enumeration import ShapeType
+from fudgeo.geometry.util import unpack_header
+
+try:
+    import shapely
+    version = float('.'.join(shapely.__version__.split('.', maxsplit=2)[:2]))
+    HAS_SHAPELY_ZM: bool = version >= 2.1
+except ImportError:
+    version = shapely = None
+    HAS_SHAPELY_ZM = False
+
+from fudgeo.constant import EMPTY, HEADER_OFFSET, SHAPELY
 from fudgeo.extension.spatial import ST_FUNCS
 from fudgeo.geometry import (
     LineString, LineStringM, LineStringZ, LineStringZM, MultiLineString,
