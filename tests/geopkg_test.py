@@ -26,23 +26,8 @@ from fudgeo.geopkg import (
     FeatureClass, Field, GeoPackage, SpatialReferenceSystem, Table)
 from fudgeo.sql import SELECT_SRS
 from tests.crs import WGS_1984_UTM_Zone_23N
-
-# noinspection SqlNoDataSourceInspection
-INSERT_POINTS = """
-    INSERT INTO {} ({}, "int.fld", text_fld, test_fld_size, test_bool, test_timestamp) 
-    VALUES (?, ?, ?, ?, ?, ?)
-"""
-# noinspection SqlNoDataSourceInspection
-INSERT_ROWS = """
-    INSERT INTO {} ("int.fld", text_fld, test_fld_size, test_bool, test_timestamp) 
-    VALUES (?, ?, ?, ?, ?)
-"""
-# noinspection SqlNoDataSourceInspection
-SELECT_ST_FUNCS = """SELECT ST_IsEmpty({0}), ST_MinX({0}), ST_MaxX({0}), ST_MinY({0}), ST_MaxY({0}) FROM {1}"""
-# noinspection SqlNoDataSourceInspection,SqlResolve
-SELECT_RTREE = """SELECT * FROM rtree_{0}_{1} ORDER BY 1"""
-# noinspection SqlNoDataSourceInspection
-INSERT_SHAPE = """INSERT INTO {} ({}) VALUES (?)"""
+from tests.sql import (
+    INSERT_POINTS, INSERT_ROWS, INSERT_SHAPE, SELECT_RTREE, SELECT_ST_FUNCS)
 
 
 def _insert_shape_and_fetch(gpkg, geom, fc):
