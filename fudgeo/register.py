@@ -37,6 +37,40 @@ if TYPE_CHECKING:  # pragma: no cover
     from fudgeo.geometry.base import AbstractGeometry
 
 
+FUDGEO_GEOMETRY_LOOKUP: dict[str, dict[tuple[bool, bool], Any]] = {
+    ShapeType.point: {
+        (False, False): Point,
+        (True, False): PointZ,
+        (False, True): PointM,
+        (True, True): PointZM},
+    ShapeType.multi_point: {
+        (False, False): MultiPoint,
+        (True, False): MultiPointZ,
+        (False, True): MultiPointM,
+        (True, True): MultiPointZM},
+    ShapeType.linestring: {
+        (False, False): LineString,
+        (True, False): LineStringZ,
+        (False, True): LineStringM,
+        (True, True): LineStringZM},
+    ShapeType.multi_linestring: {
+        (False, False): MultiLineString,
+        (True, False): MultiLineStringZ,
+        (False, True): MultiLineStringM,
+        (True, True): MultiLineStringZM},
+    ShapeType.polygon: {
+        (False, False): Polygon,
+        (True, False): PolygonZ,
+        (False, True): PolygonM,
+        (True, True): PolygonZM},
+    ShapeType.multi_polygon: {
+        (False, False): MultiPolygon,
+        (True, False): MultiPolygonZ,
+        (False, True): MultiPolygonM,
+        (True, True): MultiPolygonZM}
+}
+
+
 def geopackage_registration(connection: 'Connection') -> None:
     """
     GeoPackage Registration for Geometry, NumPy Integers, datetime, and date
