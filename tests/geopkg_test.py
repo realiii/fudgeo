@@ -24,7 +24,7 @@ from fudgeo.geometry import (
     MultiPoint, MultiPolygon, Point, Polygon, PolygonM)
 from fudgeo.geopkg import (
     FeatureClass, Field, GeoPackage, SpatialReferenceSystem, Table)
-from fudgeo.register import HAS_SHAPELY_ZM
+from fudgeo.register import HAS_SHAPELY_ZM_SUPPORT
 from fudgeo.sql import SELECT_SRS
 from tests.crs import WGS_1984_UTM_Zone_23N
 from tests.sql import (
@@ -1351,7 +1351,7 @@ class TestCopy:
 
 
 @mark.shapely
-@mark.skipif(condition=not HAS_SHAPELY_ZM, reason='Requires Shapely with ZM support')
+@mark.skipif(condition=not HAS_SHAPELY_ZM_SUPPORT, reason='Requires Shapely with ZM support')
 class TestSelectShapely:
     """
     Test use Select method to return Shapely geometries
@@ -1418,7 +1418,7 @@ class TestSelectShapely:
 
 
 @mark.shapely
-@mark.skipif(condition=not HAS_SHAPELY_ZM, reason='Requires Shapely with ZM support')
+@mark.skipif(condition=not HAS_SHAPELY_ZM_SUPPORT, reason='Requires Shapely with ZM support')
 class TestInsertShapely:
     """
     Test inserting Shapely geometries and retrieving as fudgeo

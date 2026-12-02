@@ -19,10 +19,10 @@ from fudgeo.geometry.util import unpack_header
 try:
     import shapely
     version = float('.'.join(shapely.__version__.split('.', maxsplit=2)[:2]))
-    HAS_SHAPELY_ZM: bool = version >= 2.1
+    HAS_SHAPELY_ZM_SUPPORT: bool = version >= 2.1
 except ImportError:
     version = shapely = None
-    HAS_SHAPELY_ZM = False
+    HAS_SHAPELY_ZM_SUPPORT = False
 
 from fudgeo.constant import EMPTY, HEADER_OFFSET, SHAPELY
 from fudgeo.extension.spatial import ST_FUNCS
@@ -122,7 +122,7 @@ def _register_shapely_geometry() -> None:
     """
     Register adapters and converters with SQLite for shapely geometry
     """
-    if not HAS_SHAPELY_ZM:
+    if not HAS_SHAPELY_ZM_SUPPORT:
         return
     from shapely import (
         Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon)

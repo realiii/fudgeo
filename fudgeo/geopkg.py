@@ -25,7 +25,7 @@ from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import (
     Schema, add_schema_extension, copy_schema, has_schema_extension)
 from fudgeo.extension.spatial import add_spatial_index, drop_spatial_index
-from fudgeo.register import HAS_SHAPELY_ZM, geopackage_registration
+from fudgeo.register import HAS_SHAPELY_ZM_SUPPORT, geopackage_registration
 from fudgeo.sql import (
     ADD_COLUMN, CHECK_SRS_EXISTS, CREATE_FEATURE_TABLE, CREATE_INDEX,
     CREATE_OGR_CONTENTS, CREATE_TABLE, CREATE_UNIQUE_INDEX, DEFAULT_EPSG_RECS,
@@ -1592,7 +1592,7 @@ class FeatureClass(BaseTable):
         field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
         if include_geometry:
             geom_type = self.geometry_type
-            if HAS_SHAPELY_ZM and as_shapely:
+            if HAS_SHAPELY_ZM_SUPPORT and as_shapely:
                 geom_type = f'{SHAPELY}{geom_type}'
             geom = f'{self.geometry_column_name} "[{geom_type}]"'
             if field_names:
