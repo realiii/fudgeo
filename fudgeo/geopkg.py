@@ -15,7 +15,7 @@ from typing import Any, Callable, Optional, TYPE_CHECKING, Type, Union
 from fudgeo.alias import FIELDS, FIELD_NAMES, GPKG, INT, STRING
 from fudgeo.constant import (
     ADD_PROPERTIES, COMMA_SPACE, FETCH_SIZE, FID, GPKG_EXT, MEMORY, MULTI,
-    SHAPE, SHAPE_TYPE, SRS)
+    SHAPE, SHAPELY, SHAPE_TYPE, SRS)
 from fudgeo.context import ExecuteMany, ForeignKeys
 from fudgeo.enumeration import (
     DataType, FieldPropertyType, FieldType, GPKGFlavors, ShapeType)
@@ -25,7 +25,7 @@ from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import (
     Schema, add_schema_extension, copy_schema, has_schema_extension)
 from fudgeo.extension.spatial import add_spatial_index, drop_spatial_index
-from fudgeo.register import geopackage_registration
+from fudgeo.register import HAS_SHAPELY_ZM, geopackage_registration
 from fudgeo.sql import (
     ADD_COLUMN, CHECK_SRS_EXISTS, CREATE_FEATURE_TABLE, CREATE_INDEX,
     CREATE_OGR_CONTENTS, CREATE_TABLE, CREATE_UNIQUE_INDEX, DEFAULT_EPSG_RECS,
@@ -1576,7 +1576,8 @@ class FeatureClass(BaseTable):
 
     def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_geometry: bool = True,
-               include_primary: bool = False, limit: INT = None) -> 'Cursor':
+               include_primary: bool = False, limit: INT = None,
+               as_shapely: bool = False) -> 'Cursor':
         """
         Builds a SELECT statement from fields, where clause, and options.
         Returns a cursor for the SELECT statement.
@@ -1590,7 +1591,10 @@ class FeatureClass(BaseTable):
             fields = self._include_primary(fields)
         field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
         if include_geometry:
-            geom = f'{self.geometry_column_name} "[{self.geometry_type}]"'
+            geom_type = self.geometry_type
+            if HAS_SHAPELY_ZM and as_shapely:
+                geom_type = f'{SHAPELY}{geom_type}'
+            geom = f'{self.geometry_column_name} "[{geom_type}]"'
             if field_names:
                 field_names = f'{geom}{COMMA_SPACE}{field_names}'
             else:
