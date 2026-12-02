@@ -493,15 +493,13 @@ class TestGeoPackage:
     @mark.parametrize('is_unique, is_ascending', [
         (True, True), (True, False), (False, True), (False, False)
     ])
-    def test_add_remove_index(self, data_path, mem_gpkg, is_unique, is_ascending):
+    def test_add_remove_index(self, copy_gpkg, mem_gpkg, is_unique, is_ascending):
         """
         Test add / remove index on a Feature Class
         """
-        path = data_path / 'copy.gpkg'
-        assert path.is_file()
-        gpkg = GeoPackage(path)
         name = 'detail_l'
-        fc = gpkg[name].copy(name=name, geopackage=mem_gpkg, where_clause='FID <= 500')
+        fc = copy_gpkg[name].copy(name=name, geopackage=mem_gpkg,
+                                  where_clause='FID <= 500')
         assert fc.exists
         assert fc.count == 252
         index_name = 'detail_l_idx'
@@ -1291,17 +1289,13 @@ class TestCopy:
         ('detail_l', 14_640, """Type = 1""", 12_633),
         ('places_p', 2176, """ST = 'TN'""", 427),
     ])
-    def test_copy_feature_class(self, setup_geopackage, data_path, name, count,
+    def test_copy_feature_class(self, setup_geopackage, copy_gpkg, name, count,
                                 sql, sub_count):
         """
         Test copy method for Feature Class
         """
         _, target_gpkg, _, _ = setup_geopackage
-        path = data_path / 'copy.gpkg'
-        assert path.is_file()
-        source_gpkg = GeoPackage(path)
-
-        fc = FeatureClass(geopackage=source_gpkg, name=name)
+        fc = FeatureClass(geopackage=copy_gpkg, name=name)
         assert fc.exists
         assert fc.count == count
 
@@ -1327,17 +1321,13 @@ class TestCopy:
         assert result.geometry_column_name == SHAPE
     # End test_copy_feature_class method
 
-    def test_copy_feature_class_narrow(self, setup_geopackage, data_path):
+    def test_copy_feature_class_narrow(self, setup_geopackage, copy_gpkg):
         """
         Test copy method for narrow Feature Class (only has fid and geometry)
         """
         count = 325
         _, target_gpkg, _, _ = setup_geopackage
-        path = data_path / 'copy.gpkg'
-        assert path.is_file()
-        source_gpkg = GeoPackage(path)
-
-        fc = FeatureClass(geopackage=source_gpkg, name='areacode_narrow_a')
+        fc = FeatureClass(geopackage=copy_gpkg, name='areacode_narrow_a')
         assert fc.exists
         assert fc.count == count
 
@@ -1365,16 +1355,13 @@ class TestCopy:
     ('detail_l', 14_640, 14_640),
     ('places_p', 2176, 2176),
 ])
-def test_explode_feature_class(setup_geopackage, data_path, name, count, out_count):
+def test_explode_feature_class(setup_geopackage, copy_gpkg, name, count, out_count):
     """
     Test explode method for Feature Class
     """
     _, target_gpkg, _, _ = setup_geopackage
-    path = data_path / 'copy.gpkg'
-    assert path.is_file()
-    source_gpkg = GeoPackage(path)
 
-    fc = FeatureClass(geopackage=source_gpkg, name=name)
+    fc = FeatureClass(geopackage=copy_gpkg, name=name)
     assert fc.exists
     assert fc.count == count
 
