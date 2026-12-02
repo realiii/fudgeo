@@ -5,8 +5,9 @@ Register Converters and Adapters
 
 
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from sqlite3 import register_adapter, register_converter
-from typing import TYPE_CHECKING
+from typing import Any, TYPE_CHECKING
 
 from numpy import (
     int16, int32, int64, int8, int_, intc, intp, long, longlong, short, uint,
@@ -35,6 +36,7 @@ from fudgeo.geometry import (
 if TYPE_CHECKING:  # pragma: no cover
     from sqlite3 import Connection
     from fudgeo.geometry.base import AbstractGeometry
+    from shapely.geometry.base import BaseGeometry
 
 
 FUDGEO_GEOMETRY_LOOKUP: dict[str, dict[tuple[bool, bool], Any]] = {
@@ -76,6 +78,7 @@ def geopackage_registration(connection: 'Connection') -> None:
     GeoPackage Registration for Geometry, NumPy Integers, datetime, and date
     """
     _register_fudgeo_geometry()
+    _register_shapely_geometry()
     _register_numpy_integers()
     _add_st_functions(connection)
     register_converter('timestamp', _convert_datetime)
@@ -94,6 +97,14 @@ def _adapt_fudgeo_geometry(val: 'AbstractGeometry') -> bytes:
 # End _adapt_fudgeo_geometry function
 
 
+def _adapt_shapely_geometry(val: 'BaseGeometry') -> bytes:
+    """
+    Adapt shapely Geometry to GeoPackage
+    """
+    has_z, has_m = val.has_z, val.has_m
+    cls = FUDGEO_GEOMETRY_LOOKUP[val.geom_type.upper()][has_z, has_m]
+    return cls.from_wkb(val.wkb, srs_id=shapely.get_srid(val)).to_gpkg()
+# End _adapt_shapely_geometry function
 
 
 def _register_fudgeo_geometry() -> None:
@@ -105,6 +116,52 @@ def _register_fudgeo_geometry() -> None:
             register_adapter(cls, _adapt_fudgeo_geometry)
             register_converter(cls.__name__, cls.from_gpkg)
 # End _register_fudgeo_geometry function
+
+
+def _register_shapely_geometry() -> None:
+    """
+    Register adapters and converters with SQLite for shapely geometry
+    """
+    if not HAS_SHAPELY_ZM:
+        return
+    from shapely import (
+        Point, LineString, Polygon, MultiPoint, MultiLineString, MultiPolygon)
+    classes = (Point, LineString, Polygon,
+               MultiPoint, MultiLineString, MultiPolygon)
+    for cls in classes:
+        register_adapter(cls, _adapt_shapely_geometry)
+    for shape_type, lookup in FUDGEO_GEOMETRY_LOOKUP.items():
+        for cls in lookup.values():
+            if shape_type == ShapeType.point:
+                func = _convert_shapely_point
+            else:
+                func = partial(_convert_shapely_geometry, cls=cls)
+            register_converter(f'{SHAPELY}{cls.__name__}', func)
+# End _register_shapely_geometry function
+
+
+def _convert_shapely_point(val: bytes) -> 'BaseGeometry':
+    """
+    Convert a GeoPackage Point to Shapely Point
+    """
+    srs_id, _, offset, _ = unpack_header(val[:HEADER_OFFSET])
+    return shapely.set_srid(
+        shapely.from_wkb(val[offset:], on_invalid='fix'), srs_id)
+# End _convert_shapely_point function
+
+
+def _convert_shapely_geometry(val: bytes, cls: Any) -> 'BaseGeometry':
+    """
+    Convert a GeoPackage Geometry to Shapely Geometry (non-point)
+    """
+    obj = cls.from_gpkg(val)
+    if obj._is_empty:
+        wkb = obj.wkb
+    else:
+        view, _ = obj._args
+        wkb = view.tobytes()
+    return shapely.set_srid(shapely.from_wkb(wkb, on_invalid='fix'), obj.srs_id)
+# End _convert_shapely_geometry function
 
 
 def _register_numpy_integers() -> None:
