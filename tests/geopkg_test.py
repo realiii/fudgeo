@@ -31,8 +31,12 @@ from tests.sql import (
 
 
 def _insert_shape_and_fetch(gpkg, geom, fc):
+    """
+    Insert Shapes and Fetch
+    """
     with gpkg.connection as conn:
-        conn.execute(INSERT_SHAPE.format(fc.escaped_name, fc.geometry_column_name), (geom,))
+        conn.execute(INSERT_SHAPE.format(
+            fc.escaped_name, fc.geometry_column_name), (geom,))
         cursor = fc.select(include_primary=True)
         return cursor.fetchall()
 # End _insert_shape_and_fetch function
