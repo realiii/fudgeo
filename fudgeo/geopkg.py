@@ -24,8 +24,7 @@ from fudgeo.extension.metadata import (
 from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import (
     Schema, add_schema_extension, copy_schema, has_schema_extension)
-from fudgeo.extension.spatial import (
-    add_spatial_index, drop_spatial_index)
+from fudgeo.extension.spatial import add_spatial_index, drop_spatial_index
 from fudgeo.register import geopackage_registration
 from fudgeo.sql import (
     ADD_COLUMN, CHECK_SRS_EXISTS, CREATE_FEATURE_TABLE, CREATE_INDEX,
