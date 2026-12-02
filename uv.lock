@@ -217,7 +217,6 @@ dependencies = [
     { name = "bottleneck" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "shapely" },
 ]
 
 [package.optional-dependencies]
@@ -235,7 +234,6 @@ dev = [
 requires-dist = [
     { name = "bottleneck", specifier = ">=1.6.0" },
     { name = "numpy", specifier = ">=2.3.0" },
-    { name = "shapely", specifier = ">=2.2.0" },
     { name = "shapely", marker = "extra == 'io'", specifier = ">=2.1.0" },
 ]
 provides-extras = ["io"]
