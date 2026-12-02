@@ -5,19 +5,12 @@ GeoPackage
 
 
 from abc import ABCMeta, abstractmethod
-from datetime import date, datetime
 from functools import cached_property
 from math import isnan, nan
 from operator import itemgetter
 from pathlib import Path
-from sqlite3 import (
-    DatabaseError, PARSE_COLNAMES, PARSE_DECLTYPES, connect, register_adapter,
-    register_converter)
+from sqlite3 import DatabaseError, PARSE_COLNAMES, PARSE_DECLTYPES, connect
 from typing import Any, Callable, Optional, TYPE_CHECKING, Type, Union
-
-from numpy import (
-    int8, int16, int32, int64, short, intc, intp, int_, long, longlong, uint8,
-    uint16, uint32, uint64, ushort, uintc, uintp, uint, ulong, ulonglong)
 
 from fudgeo.alias import FIELDS, FIELD_NAMES, GPKG, INT, STRING
 from fudgeo.constant import (
@@ -32,13 +25,8 @@ from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import (
     Schema, add_schema_extension, copy_schema, has_schema_extension)
 from fudgeo.extension.spatial import (
-    ST_FUNCS, add_spatial_index, drop_spatial_index)
-from fudgeo.geometry import (
-    LineString, LineStringM, LineStringZ, LineStringZM, MultiLineString,
-    MultiLineStringM, MultiLineStringZ, MultiLineStringZM, MultiPoint,
-    MultiPointM, MultiPointZ, MultiPointZM, MultiPolygon, MultiPolygonM,
-    MultiPolygonZ, MultiPolygonZM, Point, PointM, PointZ, PointZM, Polygon,
-    PolygonM, PolygonZ, PolygonZM)
+    add_spatial_index, drop_spatial_index)
+from fudgeo.register import geopackage_registration
 from fudgeo.sql import (
     ADD_COLUMN, CHECK_SRS_EXISTS, CREATE_FEATURE_TABLE, CREATE_INDEX,
     CREATE_OGR_CONTENTS, CREATE_TABLE, CREATE_UNIQUE_INDEX, DEFAULT_EPSG_RECS,
@@ -55,61 +43,11 @@ from fudgeo.sql import (
     SELECT_TABLES_BY_TYPE, SELECT_TABLE_FIELD_ALIAS_COMMENT, TABLE_EXISTS,
     UPDATE_EXTENT, UPDATE_GPKG_OGR_CONTENTS)
 from fudgeo.util import (
-    adapt_date, adapt_datetime, check_geometry_name, check_primary_name,
-    convert_date, convert_datetime, escape_name, get_extent, now)
+    check_geometry_name, check_primary_name, escape_name, get_extent, now)
 
 
 if TYPE_CHECKING:  # pragma: no cover
     from sqlite3 import Connection, Cursor
-    from fudgeo.geometry.base import AbstractGeometry
-
-
-def _adapt_geometry(val: 'AbstractGeometry') -> bytes:
-    """
-    Adapt Geometry to GeoPackage
-    """
-    return val.to_gpkg()
-# End _adapt_geometry function
-
-
-def _register_geometry() -> None:
-    """
-    Register adapters and converters for geometry / geopackage
-    """
-    classes = (
-        Point, PointZ, PointM, PointZM, MultiPoint, MultiPointZ, MultiPointM,
-        MultiPointZM, LineString, LineStringZ, LineStringM, LineStringZM,
-        MultiLineString, MultiLineStringZ, MultiLineStringM, MultiLineStringZM,
-        Polygon, PolygonZ, PolygonM, PolygonZM, MultiPolygon, MultiPolygonZ,
-        MultiPolygonM, MultiPolygonZM)
-    for cls in classes:
-        register_adapter(cls, _adapt_geometry)
-        register_converter(cls.__name__, cls.from_gpkg)
-# End _register_geometry function
-
-
-def _register_numpy_integers() -> None:
-    """
-    Register NumPy integers
-    """
-    for int_type in (
-            int8, int16, int32, int64,
-            intc, intp, int_,
-            short, long, longlong,
-            uint8, uint16, uint32, uint64,
-            uintc, uintp, uint,
-            ushort, ulong, ulonglong):
-        register_adapter(int_type, int)
-# End _register_numpy_integers function
-
-
-def _add_st_functions(conn: 'Connection') -> None:
-    """
-    Add ST Functions
-    """
-    for name, func in ST_FUNCS.items():
-        conn.create_function(name, 1, func)
-# End _add_st_functions function
 
 
 class Field:
@@ -271,14 +209,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
         Register Functions / Functionality
         """
         connection.execute("""PRAGMA foreign_keys = true""")
-        _register_geometry()
-        _register_numpy_integers()
-        _add_st_functions(connection)
-        register_converter('timestamp', convert_datetime)
-        register_converter('datetime', convert_datetime)
-        register_converter('date', convert_date)
-        register_adapter(date, adapt_date)
-        register_adapter(datetime, adapt_datetime)
+        geopackage_registration(connection)
     # End _register_functions method
 
     @property
