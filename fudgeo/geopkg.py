@@ -18,7 +18,7 @@ from fudgeo.constant import (
     ROWID, SHAPE, SHAPELY, SHAPE_TYPE, SRS)
 from fudgeo.context import ExecuteMany, ForeignKeys
 from fudgeo.enumeration import (
-    DataType, FieldPropertyType, FieldType, GPKGFlavors, ShapeType)
+    DataType, FieldPropertyType, FieldType, GPKGFlavors, ShapeType, OnInvalid)
 from fudgeo.extension.metadata import (
     Metadata, add_metadata_extension, copy_metadata, has_metadata_extension)
 from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
@@ -1577,7 +1577,8 @@ class FeatureClass(BaseTable):
     def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_geometry: bool = True,
                include_primary: bool = False, limit: INT = None,
-               as_shapely: bool = False) -> 'Cursor':
+               as_shapely: bool = False,
+               on_invalid: OnInvalid = OnInvalid.raise_) -> 'Cursor':
         """
         Builds a SELECT statement from fields, where clause, and options.
         Returns a cursor for the SELECT statement.
@@ -1593,7 +1594,7 @@ class FeatureClass(BaseTable):
         if include_geometry:
             geom_type = self.geometry_type
             if HAS_SHAPELY_ZM_SUPPORT and as_shapely:
-                geom_type = f'{SHAPELY}{geom_type}'
+                geom_type = f'{SHAPELY}{geom_type}{on_invalid.title()}'
             geom = f'{self.geometry_column_name} "[{geom_type}]"'
             if field_names:
                 field_names = f'{geom}{COMMA_SPACE}{field_names}'

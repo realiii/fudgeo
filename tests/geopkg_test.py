@@ -15,7 +15,7 @@ from pytest import mark, raises
 
 from fudgeo import MemoryGeoPackage
 from fudgeo.constant import FID, SHAPE
-from fudgeo.enumeration import (FieldType, MetadataScope, ShapeType)
+from fudgeo.enumeration import (FieldType, MetadataScope, OnInvalid, ShapeType)
 from fudgeo.extension.metadata import TableReference
 from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import GlobConstraint
@@ -1372,12 +1372,18 @@ class TestSelectShapely:
     @mark.parametrize('as_shapely', [
         True, False
     ])
-    def test_point(self, copy_gpkg, as_shapely):
+    @mark.parametrize('on_invalid', [
+        OnInvalid.raise_,
+        OnInvalid.ignore,
+        OnInvalid.fix,
+    ])
+    def test_point(self, copy_gpkg, as_shapely, on_invalid):
         """
         Test Point ~2ms for fudgeo and ~5ms for shapely, 2_176 features
         """
         fc = FeatureClass(geopackage=copy_gpkg, name='places_p')
-        cursor = fc.select(include_primary=True, as_shapely=as_shapely)
+        cursor = fc.select(include_primary=True, as_shapely=as_shapely,
+                           on_invalid=on_invalid)
         results = cursor.fetchall()
         assert len(fc) == len(results)
         srs_id = fc.spatial_reference_system.srs_id
@@ -1387,12 +1393,18 @@ class TestSelectShapely:
     @mark.parametrize('as_shapely', [
         True, False
     ])
-    def test_multi_polygon(self, copy_gpkg, as_shapely):
+    @mark.parametrize('on_invalid', [
+        OnInvalid.raise_,
+        OnInvalid.ignore,
+        OnInvalid.fix,
+    ])
+    def test_multi_polygon(self, copy_gpkg, as_shapely, on_invalid):
         """
         Test MultiPolygon ~4ms for fudgeo and ~20ms for shapely, 325 features
         """
         fc = FeatureClass(geopackage=copy_gpkg, name='areacode_a')
-        cursor = fc.select(include_primary=True, as_shapely=as_shapely)
+        cursor = fc.select(include_primary=True, as_shapely=as_shapely,
+                           on_invalid=on_invalid)
         results = cursor.fetchall()
         assert len(fc) == len(results)
         srs_id = fc.spatial_reference_system.srs_id
@@ -1402,13 +1414,19 @@ class TestSelectShapely:
     @mark.parametrize('as_shapely', [
         True, False
     ])
-    def test_multi_linestring(self, copy_gpkg, as_shapely):
+    @mark.parametrize('on_invalid', [
+        OnInvalid.raise_,
+        OnInvalid.ignore,
+        OnInvalid.fix,
+    ])
+    def test_multi_linestring(self, copy_gpkg, as_shapely, on_invalid):
         """
         Test MultiLineString ~49ms for fudgeo and ~96ms for shapely,
         14_640 features
         """
         fc = FeatureClass(geopackage=copy_gpkg, name='detail_l')
-        cursor = fc.select(include_primary=True, as_shapely=as_shapely)
+        cursor = fc.select(include_primary=True, as_shapely=as_shapely,
+                           on_invalid=on_invalid)
         results = cursor.fetchall()
         assert len(fc) == len(results)
         srs_id = fc.spatial_reference_system.srs_id
