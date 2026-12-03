@@ -15,7 +15,7 @@ from typing import Any, Callable, Optional, TYPE_CHECKING, Type, Union
 from fudgeo.alias import FIELDS, FIELD_NAMES, GPKG, INT, STRING
 from fudgeo.constant import (
     ADD_PROPERTIES, COMMA_SPACE, FETCH_SIZE, FID, GPKG_EXT, MEMORY, MULTI,
-    SHAPE, SHAPELY, SHAPE_TYPE, SRS)
+    ROWID, SHAPE, SHAPELY, SHAPE_TYPE, SRS)
 from fudgeo.context import ExecuteMany, ForeignKeys
 from fudgeo.enumeration import (
     DataType, FieldPropertyType, FieldType, GPKGFlavors, ShapeType)
@@ -1157,7 +1157,7 @@ class Table(BaseTable):
         if include_primary:
             fields = self._include_primary(fields)
         if not fields:
-            field_names = 'ROWID'
+            field_names = ROWID
         else:
             field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
         return self._execute_select(
@@ -1600,7 +1600,7 @@ class FeatureClass(BaseTable):
             else:
                 field_names = geom
         if not field_names:
-            field_names = 'ROWID'
+            field_names = ROWID
         return self._execute_select(
             field_names=field_names, where_clause=where_clause, limit=limit)
     # End select method

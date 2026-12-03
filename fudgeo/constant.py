@@ -10,6 +10,7 @@ from fudgeo.enumeration import EnvelopeCode
 
 
 SHAPELY: str = 'Shapely'
+ROWID: str = 'ROWID'
 COMMA_SPACE: str = ', '
 GPKG_EXT: str = '.gpkg'
 SHAPE: str = 'SHAPE'
