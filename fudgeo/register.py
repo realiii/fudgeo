@@ -13,8 +13,8 @@ from numpy import (
     int16, int32, int64, int8, int_, intc, intp, long, longlong, short, uint,
     uint16, uint32, uint64, uint8, uintc, uintp, ulong, ulonglong, ushort)
 
-from fudgeo.enumeration import ShapeType
-from fudgeo.geometry.util import unpack_header
+from fudgeo.enumeration import OnInvalid, ShapeType
+from fudgeo.geometry.util import lazy_unpack_shapely, unpack_header
 
 try:
     import shapely
@@ -130,37 +130,45 @@ def _register_shapely_geometry() -> None:
                MultiPoint, MultiLineString, MultiPolygon)
     for cls in classes:
         register_adapter(cls, _adapt_shapely_geometry)
+    by_shape_type = {cls().geom_type.upper(): cls for cls in classes}
     for shape_type, lookup in FUDGEO_GEOMETRY_LOOKUP.items():
-        for cls in lookup.values():
-            if shape_type == ShapeType.point:
-                func = _convert_shapely_point
-            else:
-                func = partial(_convert_shapely_geometry, cls=cls)
-            register_converter(f'{SHAPELY}{cls.__name__}', func)
+        for fudgeo_cls in lookup.values():
+            for enum in OnInvalid:
+                value = enum.value
+                if shape_type == ShapeType.point:
+                    func = partial(_convert_shapely_point, on_invalid=value)
+                else:
+                    cls = by_shape_type[shape_type]
+                    func = partial(_convert_shapely_geometry,
+                                   cls=cls, on_invalid=value)
+                register_converter(
+                    f'{SHAPELY}{fudgeo_cls.__name__}{value.title()}', func)
 # End _register_shapely_geometry function
 
 
-def _convert_shapely_point(val: bytes) -> 'BaseGeometry':
+def _convert_shapely_point(val: bytes, on_invalid: str) -> 'BaseGeometry':
     """
     Convert a GeoPackage Point to Shapely Point
     """
     srs_id, _, offset, _ = unpack_header(val[:HEADER_OFFSET])
-    return shapely.set_srid(
-        shapely.from_wkb(val[offset:], on_invalid='fix'), srs_id)
+    # noinspection bad-argument-type
+    return shapely.set_srid(shapely.from_wkb(
+        val[offset:], on_invalid=on_invalid), srs_id)
 # End _convert_shapely_point function
 
 
-def _convert_shapely_geometry(val: bytes, cls: Any) -> 'BaseGeometry':
+def _convert_shapely_geometry(val: bytes, cls: Any, on_invalid: str) \
+        -> 'BaseGeometry':
     """
     Convert a GeoPackage Geometry to Shapely Geometry (non-point)
     """
-    obj = cls.from_gpkg(val)
-    if obj._is_empty:
-        wkb = obj.wkb
+    is_empty, srs_id, wkb = lazy_unpack_shapely(val)
+    if is_empty:
+        geom = cls()
     else:
-        view, _ = obj._args
-        wkb = view.tobytes()
-    return shapely.set_srid(shapely.from_wkb(wkb, on_invalid='fix'), obj.srs_id)
+        # noinspection bad-argument-type
+        geom = shapely.from_wkb(wkb, on_invalid=on_invalid)
+    return shapely.set_srid(geom, srs_id)
 # End _convert_shapely_geometry function
 
 
