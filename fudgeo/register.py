@@ -14,7 +14,8 @@ from numpy import (
     uint16, uint32, uint64, uint8, uintc, uintp, ulong, ulonglong, ushort)
 
 from fudgeo.enumeration import OnInvalid, ShapeType
-from fudgeo.geometry.util import lazy_unpack_shapely, unpack_header
+from fudgeo.geometry.util import (
+    lazy_unpack_shapely, lazy_unpack_wkb, unpack_header)
 
 try:
     import shapely
@@ -24,7 +25,7 @@ except ImportError:
     version = shapely = None
     HAS_SHAPELY_ZM_SUPPORT = False
 
-from fudgeo.constant import EMPTY, HEADER_OFFSET, SHAPELY
+from fudgeo.constant import EMPTY, HEADER_OFFSET, SHAPELY, WKB
 from fudgeo.extension.spatial import ST_FUNCS
 from fudgeo.geometry import (
     LineString, LineStringM, LineStringZ, LineStringZM, MultiLineString,
@@ -79,6 +80,7 @@ def geopackage_registration(connection: 'Connection') -> None:
     """
     _register_fudgeo_geometry()
     _register_shapely_geometry()
+    _register_wkb()
     _register_numpy_integers()
     _add_st_functions(connection)
     register_converter('timestamp', _convert_datetime)
@@ -87,24 +89,6 @@ def geopackage_registration(connection: 'Connection') -> None:
     register_adapter(date, _adapt_date)
     register_adapter(datetime, _adapt_datetime)
 # End geopackage_registration function
-
-
-def _adapt_fudgeo_geometry(val: 'AbstractGeometry') -> bytes:
-    """
-    Adapt fudgeo Geometry to GeoPackage
-    """
-    return val.to_gpkg()
-# End _adapt_fudgeo_geometry function
-
-
-def _adapt_shapely_geometry(val: 'BaseGeometry') -> bytes:
-    """
-    Adapt shapely Geometry to GeoPackage
-    """
-    has_z, has_m = val.has_z, val.has_m
-    cls = FUDGEO_GEOMETRY_LOOKUP[val.geom_type.upper()][has_z, has_m]
-    return cls.from_wkb(val.wkb, srs_id=shapely.get_srid(val)).to_gpkg()
-# End _adapt_shapely_geometry function
 
 
 def _register_fudgeo_geometry() -> None:
@@ -144,6 +128,34 @@ def _register_shapely_geometry() -> None:
                 register_converter(
                     f'{SHAPELY}{fudgeo_cls.__name__}{value.title()}', func)
 # End _register_shapely_geometry function
+
+
+def _register_wkb() -> None:
+    """
+    Register Converter for WKB
+    """
+    for lookup in FUDGEO_GEOMETRY_LOOKUP.values():
+        for cls in lookup.values():
+            register_converter(f'{WKB}{cls.__name__}', lazy_unpack_wkb)
+# End _register_wkb function
+
+
+def _adapt_fudgeo_geometry(val: 'AbstractGeometry') -> bytes:
+    """
+    Adapt fudgeo Geometry to GeoPackage
+    """
+    return val.to_gpkg()
+# End _adapt_fudgeo_geometry function
+
+
+def _adapt_shapely_geometry(val: 'BaseGeometry') -> bytes:
+    """
+    Adapt shapely Geometry to GeoPackage
+    """
+    has_z, has_m = val.has_z, val.has_m
+    cls = FUDGEO_GEOMETRY_LOOKUP[val.geom_type.upper()][has_z, has_m]
+    return cls.from_wkb(val.wkb, srs_id=shapely.get_srid(val)).to_gpkg()
+# End _adapt_shapely_geometry function
 
 
 def _convert_shapely_point(val: bytes, on_invalid: str) -> 'BaseGeometry':
