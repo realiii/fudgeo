@@ -1419,11 +1419,11 @@ class FeatureClass(BaseTable):
     # End geometry_type property
 
     @property
-    def shape_type(self) -> str:
+    def shape_type(self) -> ShapeType:
         """
         Shape Type
         """
-        return self.geometry_type.upper().rstrip('ZM')
+        return ShapeType(self.geometry_type.upper().rstrip('ZM'))
     # End shape_type property
 
     @property
