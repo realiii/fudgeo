@@ -15,7 +15,8 @@ from pytest import mark, raises
 
 from fudgeo import MemoryGeoPackage
 from fudgeo.constant import FID, SHAPE
-from fudgeo.enumeration import (FieldType, MetadataScope, OnInvalid, ShapeType)
+from fudgeo.enumeration import (
+    FieldType, GeometryOption, MetadataScope, OnInvalid, ShapeType)
 from fudgeo.extension.metadata import TableReference
 from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import GlobConstraint
@@ -1352,9 +1353,9 @@ class TestCopy:
 
 @mark.shapely
 @mark.skipif(condition=not HAS_SHAPELY_ZM_SUPPORT, reason='Requires Shapely with ZM support')
-class TestSelectShapely:
+class TestSelectShapelyFudgeo:
     """
-    Test use Select method to return Shapely geometries
+    Test use Select method to return Fudgeo / Shapely geometries
     """
     @staticmethod
     def _check_srs_id(as_shapely: bool, results: list[tuple], expected: int) -> bool:
@@ -1369,70 +1370,167 @@ class TestSelectShapely:
         return len(srs_ids) == 1 and srs_ids == {expected}
     # End _check_srs_id method
 
-    @mark.parametrize('as_shapely', [
-        True, False
+    @mark.parametrize('option', [
+        GeometryOption.shapely,
+        GeometryOption.fudgeo,
     ])
     @mark.parametrize('on_invalid', [
         OnInvalid.raise_,
         OnInvalid.ignore,
         OnInvalid.fix,
     ])
-    def test_point(self, copy_gpkg, as_shapely, on_invalid):
+    def test_point(self, copy_gpkg, option, on_invalid):
         """
-        Test Point ~2ms for fudgeo and ~5ms for shapely, 2_176 features
+        Test Point
         """
         fc = FeatureClass(geopackage=copy_gpkg, name='places_p')
-        cursor = fc.select(include_primary=True, as_shapely=as_shapely,
+        cursor = fc.select(include_primary=True, geometry_option=option,
                            on_invalid=on_invalid)
         results = cursor.fetchall()
         assert len(fc) == len(results)
         srs_id = fc.spatial_reference_system.srs_id
-        assert self._check_srs_id(as_shapely, results, srs_id)
+        assert self._check_srs_id(option==GeometryOption.shapely, results, srs_id)
     # End test_point method
 
-    @mark.parametrize('as_shapely', [
-        True, False
+    @mark.parametrize('option', [
+        GeometryOption.shapely,
+        GeometryOption.fudgeo,
     ])
     @mark.parametrize('on_invalid', [
         OnInvalid.raise_,
         OnInvalid.ignore,
         OnInvalid.fix,
     ])
-    def test_multi_polygon(self, copy_gpkg, as_shapely, on_invalid):
+    def test_multi_polygon(self, copy_gpkg, option, on_invalid):
         """
-        Test MultiPolygon ~4ms for fudgeo and ~20ms for shapely, 325 features
+        Test MultiPolygon
         """
         fc = FeatureClass(geopackage=copy_gpkg, name='areacode_a')
-        cursor = fc.select(include_primary=True, as_shapely=as_shapely,
+        cursor = fc.select(include_primary=True, geometry_option=option,
                            on_invalid=on_invalid)
         results = cursor.fetchall()
         assert len(fc) == len(results)
         srs_id = fc.spatial_reference_system.srs_id
-        assert self._check_srs_id(as_shapely, results, srs_id)
+        assert self._check_srs_id(option==GeometryOption.shapely, results, srs_id)
     # End test_multi_polygon method
 
-    @mark.parametrize('as_shapely', [
-        True, False
+    @mark.parametrize('option', [
+        GeometryOption.shapely,
+        GeometryOption.fudgeo,
     ])
     @mark.parametrize('on_invalid', [
         OnInvalid.raise_,
         OnInvalid.ignore,
         OnInvalid.fix,
     ])
-    def test_multi_linestring(self, copy_gpkg, as_shapely, on_invalid):
+    def test_multi_linestring(self, copy_gpkg, option, on_invalid):
         """
-        Test MultiLineString ~49ms for fudgeo and ~96ms for shapely,
-        14_640 features
+        Test MultiLineString
         """
         fc = FeatureClass(geopackage=copy_gpkg, name='detail_l')
-        cursor = fc.select(include_primary=True, as_shapely=as_shapely,
+        cursor = fc.select(include_primary=True, geometry_option=option,
                            on_invalid=on_invalid)
         results = cursor.fetchall()
         assert len(fc) == len(results)
         srs_id = fc.spatial_reference_system.srs_id
-        assert self._check_srs_id(as_shapely, results, srs_id)
+        assert self._check_srs_id(option==GeometryOption.shapely, results, srs_id)
     # End test_multi_linestring method
-# End TestSelectShapely class
+# End TestSelectShapelyFudgeo class
+
+
+@mark.shapely
+@mark.skipif(condition=not HAS_SHAPELY_ZM_SUPPORT, reason='Requires Shapely with ZM support')
+class TestSelectWKB:
+    """
+    Test use Select method to return WKB geometries
+    """
+    def test_point(self, copy_gpkg):
+        """
+        Test Point WKB to Shapely
+        """
+        from shapely import Point as ShapelyPoint
+        from shapely.io import from_wkb
+        fc = FeatureClass(geopackage=copy_gpkg, name='places_p')
+        cursor = fc.select(
+            include_primary=True, geometry_option=GeometryOption.wkb)
+        results = cursor.fetchall()
+        assert len(fc) == len(results)
+        geoms = from_wkb([wkb for wkb, *_ in results])
+        assert all(isinstance(geom, ShapelyPoint) for geom in geoms)
+    # End test_point method
+
+    def test_multi_polygon(self, copy_gpkg):
+        """
+        Test MultiPolygon WKB to Shapely
+        """
+        from shapely import MultiPolygon
+        from shapely.io import from_wkb
+        fc = FeatureClass(geopackage=copy_gpkg, name='areacode_a')
+        cursor = fc.select(
+            include_primary=True, geometry_option=GeometryOption.wkb)
+        results = cursor.fetchall()
+        assert len(fc) == len(results)
+        geoms = from_wkb([wkb for wkb, *_ in results])
+        assert all(isinstance(geom, MultiPolygon) for geom in geoms)
+    # End test_multi_polygon method
+
+    def test_multi_linestring(self, copy_gpkg):
+        """
+        Test MultiLineString WKB to Shapely
+        """
+        from shapely import MultiLineString
+        from shapely.io import from_wkb
+        fc = FeatureClass(geopackage=copy_gpkg, name='detail_l')
+        cursor = fc.select(
+            include_primary=True, geometry_option=GeometryOption.wkb)
+        results = cursor.fetchall()
+        assert len(fc) == len(results)
+        geoms = from_wkb([wkb for wkb, *_ in results])
+        assert all(isinstance(geom, MultiLineString) for geom in geoms)
+    # End test_multi_linestring method
+
+    def test_point_fudgeo(self, copy_gpkg):
+        """
+        Test Point to Shapely
+        """
+        from shapely import Point as ShapelyPoint
+        from shapely.io import from_wkb
+        fc = FeatureClass(geopackage=copy_gpkg, name='places_p')
+        cursor = fc.select(include_primary=True)
+        results = cursor.fetchall()
+        assert len(fc) == len(results)
+        geoms = from_wkb([g.wkb for g, *_ in results])
+        assert all(isinstance(geom, ShapelyPoint) for geom in geoms)
+    # End test_point_fudgeo method
+
+    def test_multi_polygon_fudgeo(self, copy_gpkg):
+        """
+        Test MultiPolygon to Shapely
+        """
+        from shapely import MultiPolygon
+        from shapely.io import from_wkb
+        fc = FeatureClass(geopackage=copy_gpkg, name='areacode_a')
+        cursor = fc.select(include_primary=True)
+        results = cursor.fetchall()
+        assert len(fc) == len(results)
+        geoms = from_wkb([g.wkb for g, *_ in results])
+        assert all(isinstance(geom, MultiPolygon) for geom in geoms)
+    # End test_multi_polygon_fudgeo method
+
+    def test_multi_linestring_fudgeo(self, copy_gpkg):
+        """
+        Test MultiLineString to Shapely
+        """
+        from shapely import MultiLineString
+        from shapely.io import from_wkb
+        fc = FeatureClass(geopackage=copy_gpkg, name='detail_l')
+        cursor = fc.select(include_primary=True)
+        results = cursor.fetchall()
+        assert len(fc) == len(results)
+        geoms = from_wkb([g.wkb for g, *_ in results])
+        assert all(isinstance(geom, MultiLineString) for geom in geoms)
+    # End test_multi_linestring_fudgeo method
+# End TestSelectWKB class
 
 
 @mark.shapely
@@ -1447,7 +1545,7 @@ class TestInsertShapely:
         """
         from shapely import Point as ShapelyPoint
         fc = FeatureClass(geopackage=copy_gpkg, name='places_p')
-        cursor = fc.select(as_shapely=True, limit=1)
+        cursor = fc.select(geometry_option=GeometryOption.shapely, limit=1)
         geom, = cursor.fetchone()
         assert isinstance(geom, ShapelyPoint)
         target = mem_gpkg.create_feature_class(
@@ -1467,7 +1565,7 @@ class TestInsertShapely:
         """
         from shapely import MultiPolygon as ShapelyMultiPolygon
         fc = FeatureClass(geopackage=copy_gpkg, name='areacode_a')
-        cursor = fc.select(as_shapely=True, limit=1)
+        cursor = fc.select(geometry_option=GeometryOption.shapely, limit=1)
         geom, = cursor.fetchone()
         assert isinstance(geom, ShapelyMultiPolygon)
         target = mem_gpkg.create_feature_class(
@@ -1487,7 +1585,7 @@ class TestInsertShapely:
         """
         from shapely import MultiLineString as ShapelyMultiLineString
         fc = FeatureClass(geopackage=copy_gpkg, name='detail_l')
-        cursor = fc.select(as_shapely=True, limit=1)
+        cursor = fc.select(geometry_option=GeometryOption.shapely, limit=1)
         geom, = cursor.fetchone()
         assert isinstance(geom, ShapelyMultiLineString)
         target = mem_gpkg.create_feature_class(
