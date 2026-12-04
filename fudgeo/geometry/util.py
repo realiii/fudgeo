@@ -267,6 +267,15 @@ def lazy_unpack_shapely(value: bytes | bytearray) -> tuple[bool, int, bytes]:
 # End lazy_unpack_shapely function
 
 
+def lazy_unpack_wkb(value: bytes | bytearray) -> bytes:
+    """
+    Unpack just the header to get offset then return the WKB
+    """
+    *_, offset, _ = unpack_header(bytes(value[:HEADER_OFFSET]))
+    return value[offset:]
+# End lazy_unpack_wkb function
+
+
 def unpack_line(view: memoryview, dimension: int,
                 is_ring: bool = False) -> ndarray:
     """
