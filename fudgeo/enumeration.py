@@ -50,6 +50,16 @@ class OnInvalid(StrEnum):
 # End OnInvalid class
 
 
+class GeometryOption(StrEnum):
+    """
+    Geometry Option
+    """
+    fudgeo = 'fudgeo'
+    shapely = 'shapely'
+    wkb = 'wkb'
+# End GeometryOption class
+
+
 class FieldType(StrEnum):
     """
     Field Types
