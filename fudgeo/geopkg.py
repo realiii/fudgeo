@@ -15,10 +15,11 @@ from typing import Any, Callable, Optional, TYPE_CHECKING, Type, Union
 from fudgeo.alias import FIELDS, FIELD_NAMES, GPKG, INT, STRING
 from fudgeo.constant import (
     ADD_PROPERTIES, COMMA_SPACE, FETCH_SIZE, FID, GPKG_EXT, MEMORY, MULTI,
-    ROWID, SHAPE, SHAPELY, SHAPE_TYPE, SRS)
+    ROWID, SHAPE, SHAPELY, SHAPE_TYPE, SRS, WKB)
 from fudgeo.context import ExecuteMany, ForeignKeys
 from fudgeo.enumeration import (
-    DataType, FieldPropertyType, FieldType, GPKGFlavors, ShapeType, OnInvalid)
+    DataType, FieldPropertyType, FieldType, GPKGFlavors, GeometryOption,
+    ShapeType, OnInvalid)
 from fudgeo.extension.metadata import (
     Metadata, add_metadata_extension, copy_metadata, has_metadata_extension)
 from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
@@ -1577,7 +1578,7 @@ class FeatureClass(BaseTable):
     def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_geometry: bool = True,
                include_primary: bool = False, limit: INT = None,
-               as_shapely: bool = False,
+               geometry_option: GeometryOption = GeometryOption.fudgeo,
                on_invalid: OnInvalid = OnInvalid.raise_) -> 'Cursor':
         """
         Builds a SELECT statement from fields, where clause, and options.
@@ -1593,8 +1594,11 @@ class FeatureClass(BaseTable):
         field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
         if include_geometry:
             geom_type = self.geometry_type
-            if HAS_SHAPELY_ZM_SUPPORT and as_shapely:
-                geom_type = f'{SHAPELY}{geom_type}{on_invalid.title()}'
+            if geometry_option == GeometryOption.shapely:
+                if HAS_SHAPELY_ZM_SUPPORT:
+                    geom_type = f'{SHAPELY}{geom_type}{on_invalid.title()}'
+            elif geometry_option == GeometryOption.wkb:
+                geom_type = f'{WKB}{geom_type}'
             geom = f'{self.geometry_column_name} "[{geom_type}]"'
             if field_names:
                 field_names = f'{geom}{COMMA_SPACE}{field_names}'
