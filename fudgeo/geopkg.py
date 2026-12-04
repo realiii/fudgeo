@@ -1555,7 +1555,7 @@ class FeatureClass(BaseTable):
         if not self.is_multi_part:
             return self.copy(
                 name, overwrite=overwrite, geopackage=geopackage, **kwargs)
-        kwargs[SHAPE_TYPE] = self.shape_type.replace(MULTI, '')
+        kwargs[SHAPE_TYPE] = ShapeType(self.shape_type.replace(MULTI, ''))
         insert_sql, select_sql, target = self._shared_create(
             name=name, overwrite=overwrite, geopackage=geopackage, **kwargs)
         cursor = self.geopackage.connection.execute(select_sql)
