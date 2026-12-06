@@ -1143,7 +1143,7 @@ class Table(BaseTable):
         return target
     # End copy method
 
-    def select(self, fields: FIELDS | FIELD_NAMES = (),
+    def select(self, fields: FIELDS | FIELD_NAMES | Field | str = (),
                where_clause: str = '', include_primary: bool = False,
                limit: INT = None) -> 'Cursor':
         """
@@ -1575,7 +1575,7 @@ class FeatureClass(BaseTable):
         return target
     # End explode method
 
-    def select(self, fields: FIELDS | FIELD_NAMES = (),
+    def select(self, fields: FIELDS | FIELD_NAMES | Field | str = (),
                where_clause: str = '', include_geometry: bool = True,
                include_primary: bool = False, limit: INT = None,
                geometry_option: GeometryOption = GeometryOption.fudgeo,
