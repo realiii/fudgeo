@@ -1,6 +1,6 @@
 [project]
 name = "fudgeo"
-version = "1.6.0"
+version = "2.0.0"
 description = """\
     GeoPackage support from Python.  fudgeo is a lightweight package \
     for creating OGC GeoPackages, Feature Classes, and Tables.  Easily \
@@ -36,6 +36,14 @@ io = [
 [tool.setuptools]
 packages = ["fudgeo", "fudgeo.geometry", "fudgeo.extension"]
 include-package-data = true
+
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+pythonpath = ["tests"]
+markers = [
+    "performance: Performance tests",
+    "shapely: Shapely tests",
+]
 
 [dependency-groups]
 dev = [

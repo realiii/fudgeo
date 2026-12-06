@@ -212,11 +212,11 @@ gpkg = GeoPackage(...)
 
 # NOTE for fudgeo version v0.8.0 and above use helper method
 fc = FeatureClass(geopackage=gpkg, name='point_fc')
-cursor = fc.select(fields=('example_id',), include_geometry=True)
+cursor = fc.select(fields='example_id')
 features: list[tuple[Point, int]] = cursor.fetchall()
 
 # NOTE for fudgeo prior to v0.8.0
-cursor = gpkg.connection.execute("""SELECT SHAPE, example_id FROM point_fc""")
+cursor = gpkg.connection.execute("""SELECT SHAPE [Point], example_id FROM point_fc""")
 features: list[tuple[Point, int]] = cursor.fetchall()
 ```
 
@@ -232,7 +232,7 @@ from fudgeo.geometry import LineStringM
 gpkg = GeoPackage('../data/example.gpkg')
 # NOTE for fudgeo version v0.8.0 and above use helper method
 fc = FeatureClass(geopackage=gpkg, name='test')
-cursor = fc.select(fields=('road_id',), include_geometry=True)
+cursor = fc.select(fields='road_id')
 features: list[tuple[LineStringM, int]] = cursor.fetchall()
 
 # NOTE for fudgeo prior to v0.8.0
@@ -241,6 +241,28 @@ cursor = gpkg.connection.execute(
 features: list[tuple[LineStringM, int]] = cursor.fetchall()
 ```
 
+When `shapely` (>= 2.1.0) is available and/or installed via `pip install "fudgeo[io]" 
+then the `select` method can be used to return `shapely` geometries.
+
+```python
+from fudgeo import FeatureClass, GeoPackage
+from fudgeo.enumeration import GeometryOption, OnInvalid
+from shapely import LineString
+
+gpkg = GeoPackage('../data/example.gpkg')
+# NOTE for fudgeo version v0.8.0 and above use helper method
+fc = FeatureClass(geopackage=gpkg, name='test')
+cursor = fc.select(fields=('road_id',), geometry_option=GeometryOption.shapely)
+features: list[tuple[LineString, int]] = cursor.fetchall()
+
+# NOTE fix any problematic geometries, default is to raise
+cursor = fc.select(fields='road_id', geometry_option=GeometryOption.shapely, 
+                   on_invalid=OnInvalid.fix)
+features: list[tuple[LineString, int]] = cursor.fetchall()
+```
+
+In addition, `shapely` geometries can be inserted into the `FeatureClass` and will be
+automatically adapted to the `GeoPackage` format.
 
 ## Extensions
 ### Spatial Index Extension
@@ -431,6 +453,16 @@ Support provided for the following constraint types:
 [MIT](https://raw.githubusercontent.com/realiii/fudgeo/refs/heads/develop/LICENSE)
 
 ## Release History
+### 2.0.0
+* extend `select` method of `FeatureClass` with `geometry_option` to support `WKB` and `shapely`
+* add support for inserting `shapely` geometries
+* modify `EnvelopeCode` to be an `IntEnum`  
+* modify the following classes to be `StrEnum`: `ConstraintType`, `DataType`, `FieldPropertyType`, `FieldType`, `GPKGFlavors`, `MetadataReferenceScope`, `MetadataScope`, and `ShapeType`
+* add `GeometryOption` and `OnInvalid` enumerations
+* improve type hinting
+* package install now supports optional `io`, e.g. `pip install "fudgeo[io]"`
+* drop support for Python 3.10
+
 ### 1.6.0
 * add context manager protocol to `GeoPackage` and `MemoryGeoPackage`, closes connection on exit
 * add support for Python 3.15
