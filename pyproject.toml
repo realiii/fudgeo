@@ -37,6 +37,14 @@ io = [
 packages = ["fudgeo", "fudgeo.geometry", "fudgeo.extension"]
 include-package-data = true
 
+[tool.pytest.ini_options]
+addopts = "--strict-markers"
+pythonpath = ["tests"]
+markers = [
+    "performance: Performance tests",
+    "shapely: Shapely tests",
+]
+
 [dependency-groups]
 dev = [
     "coverage>=7.18.0",
