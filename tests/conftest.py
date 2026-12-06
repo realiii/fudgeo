@@ -114,5 +114,16 @@ def mem_gpkg(tmp_path) -> Generator[MemoryGeoPackage, None, None]:
 # End mem_gpkg function
 
 
+@fixture(scope='function')
+def copy_gpkg(data_path) -> Generator[GeoPackage, None, None]:
+    """
+    Get the GeoPackage for copy.gpkg
+    """
+    path = data_path.joinpath('copy.gpkg')
+    with GeoPackage(path) as gpkg:
+        yield gpkg
+# End copy_gpkg function
+
+
 if __name__ == '__main__':  # pragma: no cover
     pass

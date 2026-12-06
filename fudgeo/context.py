@@ -8,7 +8,8 @@ from sqlite3 import OperationalError
 from typing import TYPE_CHECKING
 
 from fudgeo.alias import TABLE
-from fudgeo.extension.ogr import OGR_CONTENTS, has_ogr_contents
+from fudgeo.extension.ogr import has_ogr_contents
+from fudgeo.constant import OGR_CONTENTS
 from fudgeo.sql import GPKG_OGR_CONTENTS_INSERT_TRIGGER
 
 

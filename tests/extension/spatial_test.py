@@ -5,14 +5,17 @@ Test ST Functions
 
 
 from math import nan
+from shutil import copyfile
 
 from pytest import mark
 
+from fudgeo import GeoPackage, SpatialReferenceSystem
 from fudgeo.constant import WGS84
 from fudgeo.geometry import (
     LineString, MultiLineString, MultiPoint, MultiPolygon, Point, Polygon)
 from fudgeo.extension.spatial import (
     _st_is_empty, _st_max_x, _st_max_y, _st_min_x, _st_min_y)
+from tests.crs import WGS_1984_UTM_Zone_23N
 
 
 @mark.parametrize('geom, expected', [
@@ -65,6 +68,27 @@ def test_min_max(geom, expected):
     max_y = _st_max_y(geometry)
     assert (min_x, max_x, min_y, max_y) == expected
 # End test_min_max function
+
+
+def test_create_feature_with_spatial_index_empty_qgis(data_path, tmp_path):
+    """
+    Create Feature Class with Spatial Index in empty QGIS geopackage
+    """
+    name = 'empty_qgis.gpkg'
+    path = data_path / name
+    assert path.is_file()
+    copy_path = tmp_path / name
+    copyfile(path, copy_path)
+    assert copy_path.is_file()
+    gpkg = GeoPackage(copy_path)
+    srs = SpatialReferenceSystem(
+        'WGS_1984_UTM_Zone_23N', organization='EPSG', org_coord_sys_id=32623,
+        definition=WGS_1984_UTM_Zone_23N)
+    fc = gpkg.create_feature_class('test', srs=srs, spatial_index=True)
+    assert fc.has_spatial_index
+    fc2 = gpkg.create_feature_class('test2', srs=srs, spatial_index=True)
+    assert fc2.has_spatial_index
+# End test_create_feature_with_spatial_index_empty_qgis function
 
 
 if __name__ == '__main__':  # pragma: no cover

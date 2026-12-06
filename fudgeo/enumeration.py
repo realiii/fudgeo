@@ -4,129 +4,156 @@ Enums
 """
 
 
-from typing import ClassVar
+from enum import IntEnum, StrEnum
 
 
-class GPKGFlavors:
+class GPKGFlavors(StrEnum):
     """
-    Geopackage Flavors mostly meaning which default srs definitions to use.
+    GeoPackage Flavors mostly meaning which default srs definitions to use.
     Basically which 4326 definition to insert into the SRS table to start with.
     """
-    esri: ClassVar[str] = 'ESRI'
-    epsg: ClassVar[str] = 'EPSG'
+    esri = 'ESRI'
+    epsg = 'EPSG'
 # End GPKGFlavors class
 
 
-class DataType:
+class DataType(StrEnum):
     """
     Data Types
     """
-    features: ClassVar[str] = 'features'
-    attributes: ClassVar[str] = 'attributes'
-    tiles: ClassVar[str] = 'tiles'
+    features = 'features'
+    attributes = 'attributes'
+    tiles = 'tiles'
 # End DataType class
 
 
-class ShapeType:
+class ShapeType(StrEnum):
     """
     Shape Types
     """
-    point: ClassVar[str] = 'POINT'
-    linestring: ClassVar[str] = 'LINESTRING'
-    polygon: ClassVar[str] = 'POLYGON'
-    multi_point: ClassVar[str] = 'MULTIPOINT'
-    multi_linestring: ClassVar[str] = 'MULTILINESTRING'
-    multi_polygon: ClassVar[str] = 'MULTIPOLYGON'
+    point = 'POINT'
+    linestring = 'LINESTRING'
+    polygon = 'POLYGON'
+    multi_point = 'MULTIPOINT'
+    multi_linestring = 'MULTILINESTRING'
+    multi_polygon = 'MULTIPOLYGON'
 # End ShapeType class
 
 
-class FieldType(ShapeType):
+class OnInvalid(StrEnum):
+    """
+    On Invalid Options for Shapely
+    """
+    raise_ = 'raise'
+    fix = 'fix'
+    ignore = 'ignore'
+# End OnInvalid class
+
+
+class GeometryOption(StrEnum):
+    """
+    Geometry Option
+    """
+    fudgeo = 'fudgeo'
+    shapely = 'shapely'
+    wkb = 'wkb'
+# End GeometryOption class
+
+
+class FieldType(StrEnum):
     """
     Field Types
     """
-    boolean: ClassVar[str] = 'BOOLEAN'
-    tinyint: ClassVar[str] = 'TINYINT'
-    smallint: ClassVar[str] = 'SMALLINT'
-    mediumint: ClassVar[str] = 'MEDIUMINT'
-    integer: ClassVar[str] = 'INTEGER'
-    float: ClassVar[str] = 'FLOAT'
-    double: ClassVar[str] = 'DOUBLE'
-    real: ClassVar[str] = 'REAL'
-    text: ClassVar[str] = 'TEXT'
-    blob: ClassVar[str] = 'BLOB'
-    date: ClassVar[str] = 'DATE'
-    timestamp: ClassVar[str] = 'TIMESTAMP'
-    datetime: ClassVar[str] = 'DATETIME'
+    point = 'POINT'
+    linestring = 'LINESTRING'
+    polygon = 'POLYGON'
+    multi_point = 'MULTIPOINT'
+    multi_linestring = 'MULTILINESTRING'
+    multi_polygon = 'MULTIPOLYGON'
+
+    boolean = 'BOOLEAN'
+    tinyint = 'TINYINT'
+    smallint = 'SMALLINT'
+    mediumint = 'MEDIUMINT'
+    integer = 'INTEGER'
+    float = 'FLOAT'
+    double = 'DOUBLE'
+    real = 'REAL'
+    text = 'TEXT'
+    blob = 'BLOB'
+    date = 'DATE'
+    timestamp = 'TIMESTAMP'
+    datetime = 'DATETIME'
 # End FieldType class
 
 
-class EnvelopeCode:
+class EnvelopeCode(IntEnum):
     """
     Envelope Codes
     """
-    empty: ClassVar[int] = 0
-    xy: ClassVar[int] = 1
-    xyz: ClassVar[int] = 2
-    xym: ClassVar[int] = 3
-    xyzm: ClassVar[int] = 4
+    empty = 0
+    xy = 1
+    xyz = 2
+    xym = 3
+    xyzm = 4
 # End EnvelopeCode class
 
 
-class MetadataScope:
+class MetadataScope(StrEnum):
     """
     Metadata Scopes
     """
-    attribute: ClassVar[str] = 'attribute'
-    attribute_type: ClassVar[str] = 'attributeType'
-    catalog: ClassVar[str] = 'catalog'
-    collection_hardware: ClassVar[str] = 'collectionHardware'
-    collection_session: ClassVar[str] = 'collectionSession'
-    dataset: ClassVar[str] = 'dataset'
-    dimension_group: ClassVar[str] = 'dimensionGroup'
-    feature: ClassVar[str] = 'feature'
-    feature_type: ClassVar[str] = 'featureType'
-    field_session: ClassVar[str] = 'fieldSession'
-    model: ClassVar[str] = 'model'
-    non_geographic_dataset: ClassVar[str] = 'nonGeographicDataset'
-    schema: ClassVar[str] = 'schema'
-    series: ClassVar[str] = 'series'
-    service: ClassVar[str] = 'service'
-    software: ClassVar[str] = 'software'
-    style: ClassVar[str] = 'style'
-    taxonomy: ClassVar[str] = 'taxonomy'
-    tile: ClassVar[str] = 'tile'
-    undefined: ClassVar[str] = 'undefined'
+    attribute = 'attribute'
+    attribute_type = 'attributeType'
+    catalog = 'catalog'
+    collection_hardware = 'collectionHardware'
+    collection_session = 'collectionSession'
+    dataset = 'dataset'
+    dimension_group = 'dimensionGroup'
+    feature = 'feature'
+    feature_type = 'featureType'
+    field_session = 'fieldSession'
+    model = 'model'
+    non_geographic_dataset = 'nonGeographicDataset'
+    schema = 'schema'
+    series = 'series'
+    service = 'service'
+    software = 'software'
+    style = 'style'
+    taxonomy = 'taxonomy'
+    tile = 'tile'
+    undefined = 'undefined'
 # End MetadataScope class
 
 
-class MetadataReferenceScope:
+class MetadataReferenceScope(StrEnum):
     """
     Metadata Reference Scopes
     """
-    geopackage: ClassVar[str] = 'geopackage'
-    table: ClassVar[str] = 'table'
-    column: ClassVar[str] = 'column'
-    row: ClassVar[str] = 'row'
-    row_col: ClassVar[str] = 'row/col'
+    geopackage = 'geopackage'
+    table = 'table'
+    column = 'column'
+    row = 'row'
+    row_col = 'row/col'
 # End MetadataReferenceScope class
 
 
-class ConstraintType:
+class ConstraintType(StrEnum):
     """
     Constraint Types
     """
-    enum: ClassVar[str] = 'enum'
-    glob: ClassVar[str] = 'glob'
-    range_: ClassVar[str] = 'range'
+    enum = 'enum'
+    glob = 'glob'
+    range_ = 'range'
 # End ConstraintType class
 
 
-class FieldPropertyType:
+class FieldPropertyType(StrEnum):
     """
     Field Property Types
     """
-    alias: ClassVar[str] = 'name'
-    comment: ClassVar[str] = 'description'
+    alias = 'name'
+    comment = 'description'
 # End FieldPropertyType class
 
 

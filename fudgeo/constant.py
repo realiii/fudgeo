@@ -8,6 +8,10 @@ from struct import pack
 
 from fudgeo.enumeration import EnvelopeCode
 
+
+SHAPELY: str = 'Shapely'
+WKB: str = 'WKB'
+ROWID: str = 'ROWID'
 COMMA_SPACE: str = ', '
 GPKG_EXT: str = '.gpkg'
 SHAPE: str = 'SHAPE'
@@ -20,6 +24,7 @@ SHAPE_TYPE: str = 'shape_type'
 MULTI: str = 'MULTI'
 TABLE_NAME: str = 'table_name'
 ADD_PROPERTIES: str = 'add_properties'
+OGR_CONTENTS: str = 'gpkg_ogr_contents'
 
 WGS84: int = 4326
 

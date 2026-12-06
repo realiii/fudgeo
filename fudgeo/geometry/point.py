@@ -6,7 +6,7 @@ Points
 
 from math import isnan, nan
 from struct import pack, unpack
-from typing import Any, ClassVar, Iterator, TYPE_CHECKING, Union
+from typing import Any, ClassVar, Iterator, TYPE_CHECKING
 
 from fudgeo.alias import BYTE_ARRAY, DOUBLE, QUADRUPLE, TRIPLE
 from fudgeo.constant import (
@@ -23,7 +23,6 @@ from fudgeo.geometry.util import (
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import ndarray
     from fudgeo.geometry.util import Envelope
 
@@ -43,6 +42,7 @@ class Point(AbstractGeometry):
         self.y: float = y
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'Point') -> bool:
         """
         Equals
@@ -55,7 +55,7 @@ class Point(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, DOUBLE]]:
+    def __geo_interface__(self) -> dict[str, str | DOUBLE]:
         """
         Geo Interface
         """
@@ -86,6 +86,7 @@ class Point(AbstractGeometry):
         return x, y
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -111,7 +112,7 @@ class Point(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb())
@@ -120,7 +121,7 @@ class Point(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'Point':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -172,6 +173,7 @@ class PointZ(AbstractGeometry):
         self.z: float = z
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'PointZ') -> bool:
         """
         Equals
@@ -184,7 +186,7 @@ class PointZ(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, TRIPLE]]:
+    def __geo_interface__(self) -> dict[str, str | TRIPLE]:
         """
         Geo Interface
         """
@@ -215,6 +217,7 @@ class PointZ(AbstractGeometry):
         return x, y, z
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -240,7 +243,7 @@ class PointZ(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb())
@@ -249,7 +252,7 @@ class PointZ(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'PointZ':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -301,6 +304,7 @@ class PointM(AbstractGeometry):
         self.m: float = m
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'PointM') -> bool:
         """
         Equals
@@ -313,7 +317,7 @@ class PointM(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, TRIPLE]]:
+    def __geo_interface__(self) -> dict[str, str | TRIPLE]:
         """
         Geo Interface
         """
@@ -344,6 +348,7 @@ class PointM(AbstractGeometry):
         return x, y, m
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -369,7 +374,7 @@ class PointM(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb())
@@ -378,7 +383,7 @@ class PointM(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'PointM':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -432,6 +437,7 @@ class PointZM(AbstractGeometry):
         self.m: float = m
     # End init built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'PointZM') -> bool:
         """
         Equals
@@ -444,7 +450,7 @@ class PointZM(AbstractGeometry):
     # End eq built-in
 
     @property
-    def __geo_interface__(self) -> dict[str, Union[str, QUADRUPLE]]:
+    def __geo_interface__(self) -> dict[str, str | QUADRUPLE]:
         """
         Geo Interface
         """
@@ -479,6 +485,7 @@ class PointZM(AbstractGeometry):
         return x, y, z, m
     # End _unpack method
 
+    # noinspection method-overriding
     def _to_wkb(self, ary: BYTE_ARRAY = None) -> bytes:
         """
         To WKB
@@ -504,9 +511,8 @@ class PointZM(AbstractGeometry):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
-        # noinspection PyArgumentEqualDefault
         return (make_header(srs_id=self.srs_id,
                             is_empty=self.is_empty) + self._to_wkb(None))
     # End to_gpkg method
@@ -514,7 +520,7 @@ class PointZM(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> 'PointZM':
         """
-        From Geopackage
+        From GeoPackage
         """
         srs_id, _, offset, is_empty = unpack_header(value[:HEADER_OFFSET])
         if is_empty:
@@ -611,7 +617,6 @@ class BaseMultiPoint(AbstractGeometry):
         if self._args:
             self._coordinates = unpack_points(*self._args)
             self._args = None
-        # noinspection PyTypeChecker
         return self._coordinates
     # End coordinates property
 
@@ -660,7 +665,7 @@ class BaseMultiPoint(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method

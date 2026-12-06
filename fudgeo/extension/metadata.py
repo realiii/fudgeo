@@ -9,7 +9,8 @@ from datetime import datetime
 from typing import TYPE_CHECKING
 
 from fudgeo.alias import (
-    DATE, GPKG, INT, REFERENCE, REFERENCES, REFERENCE_RECORD, TABLE)
+    DATE, GPKG, INT, REFERENCE, REFERENCES, REFERENCE_ITERABLE,
+    REFERENCE_RECORD, TABLE)
 from fudgeo.constant import TABLE_NAME
 from fudgeo.enumeration import MetadataReferenceScope, MetadataScope
 from fudgeo.extension.util import add_extensions, has_table_checker
@@ -18,7 +19,6 @@ from fudgeo.sql import (
     INSERT_METADATA, INSERT_METADATA_REFERENCE, METADATA_RECORDS,
     SELECT_MAX_METADATA_ID, SELECT_METADATA,
     SELECT_METADATA_REFERENCE_BY_TABLE_NAME, SELECT_TABLE_METADATA_ID)
-from fudgeo.util import now
 
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -29,16 +29,16 @@ class AbstractReference(metaclass=ABCMeta):
     """
     Abstract Reference
     """
-    def __init__(self, scope: str, file_id: int, parent_id: INT = None,
-                 timestamp: DATE = None) -> None:
+    def __init__(self, scope: MetadataReferenceScope, file_id: int,
+                 parent_id: INT = None, timestamp: DATE = None) -> None:
         """
         Initialize the AbstractReference class
         """
         super().__init__()
-        self._scope: str = scope
+        self._scope: MetadataReferenceScope = scope
         self._file_id: int = file_id
         self._parent_id: INT = parent_id
-        self._timestamp: datetime = timestamp or now()
+        self._timestamp: datetime = timestamp or datetime.now()
     # End init built-in
 
     @property
@@ -87,8 +87,9 @@ class AbstractTableReference(AbstractReference):
     """
     Abstract Table Reference
     """
-    def __init__(self, scope: str, table_name: str, file_id: int,
-                 parent_id: INT = None, timestamp: DATE = None) -> None:
+    def __init__(self, scope: MetadataReferenceScope, table_name: str,
+                 file_id: int, parent_id: INT = None,
+                 timestamp: DATE = None) -> None:
         """
         Initialize the AbstractTableReference class
         """
@@ -171,8 +172,8 @@ class AbstractColumnReference(AbstractTableReference):
     """
     Abstract Column Reference
     """
-    def __init__(self, scope: str, table_name: str, column_name: str,
-                 file_id: int, parent_id: INT = None,
+    def __init__(self, scope: MetadataReferenceScope, table_name: str,
+                 column_name: str, file_id: int, parent_id: INT = None,
                  timestamp: DATE = None) -> None:
         """
         Initialize the AbstractTableReference class
@@ -225,7 +226,7 @@ class GeoPackageReference(AbstractReference):
 
     def validate(self, geopackage: GPKG) -> None:
         """
-        Validate, just pass for Geopackage
+        Validate, just pass for GeoPackage
         """
         pass
     # End validate method
@@ -354,7 +355,8 @@ class MetadataRecord:
     """
     Metadata Record
     """
-    def __init__(self, id_: int, uri: str, scope: str = MetadataScope.dataset,
+    def __init__(self, id_: int, uri: str,
+                 scope: MetadataScope = MetadataScope.dataset,
                  metadata: str = '', mime_type: str = 'text/xml') -> None:
         """
         Initialize the MetadataRecord class
@@ -362,12 +364,12 @@ class MetadataRecord:
         super().__init__()
         self._id: int = id_
         self._uri: str = uri
-        self._scope: str = scope
+        self._scope: MetadataScope = scope
         self._metadata: str = metadata
         self._mime_type: str = mime_type
     # End init built-in
 
-    def as_record(self) -> tuple[int, str, str, str, str]:
+    def as_record(self) -> tuple[int, str, MetadataScope, str, str]:
         """
         As Record
         """
@@ -388,13 +390,15 @@ class Metadata:
         self._geopackage: GPKG = geopackage
     # End init built-in
 
-    def add_metadata(self, uri: str, scope: str = MetadataScope.dataset,
+    def add_metadata(self, uri: str,
+                     scope: MetadataScope = MetadataScope.dataset,
                      metadata: str = '', mime_type: str = 'text/xml') -> INT:
         """
-        Add Metadata to the Geopackage if the metadata extension enabled.
+        Add Metadata to the GeoPackage if the metadata extension enabled.
         """
         if not self._geopackage.is_metadata_enabled:
             return None
+        # noinspection bad-context-manager
         with self._geopackage.connection as conn:
             conn.execute(INSERT_METADATA, (scope, uri, mime_type, metadata))
         cursor = conn.execute(SELECT_MAX_METADATA_ID)
@@ -414,6 +418,7 @@ class Metadata:
         for reference in references:
             reference.validate(self._geopackage)
             records.append(reference.as_record())
+        # noinspection bad-context-manager
         with self._geopackage.connection as conn:
             conn.executemany(INSERT_METADATA_REFERENCE, records)
     # End add_references method
@@ -426,9 +431,10 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
     """
     if not source.geopackage.is_metadata_enabled:
         return
-    # noinspection PyProtectedMember
+    # noinspection protected-member
     is_same = source._check_same_geopackage(
         source.geopackage, target.geopackage)
+    # noinspection bad-context-manager
     with source.geopackage.connection as conn:
         if not has_metadata(conn, name=source.name):
             return
@@ -455,7 +461,7 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
 
 
 def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
-        -> tuple[REFERENCES, list[MetadataRecord]]:
+        -> tuple[REFERENCE_ITERABLE, list[MetadataRecord]]:
     """
     Fetch Metadata and Metadata References
     """
@@ -473,7 +479,7 @@ def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
     ids.update(ref.parent_id for ref in references if ref.parent_id)
     records = []
     cursor = conn.execute(SELECT_METADATA)
-    for record in cursor:
+    for record in cursor.fetchall():
         id_, *_ = record
         if id_ not in ids:
             continue
@@ -491,24 +497,28 @@ def from_record(record: REFERENCE_RECORD) -> REFERENCE:
     if scope == MetadataReferenceScope.geopackage:
         return GeoPackageReference(
             file_id=file_id, parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.table:
+    if table_name is None:
+        raise ValueError(f'Table Name cannot be None for scope "{scope}"')
+    if scope == MetadataReferenceScope.table:
         return TableReference(
             table_name=table_name, file_id=file_id, parent_id=parent_id,
             timestamp=timestamp)
-    elif scope == MetadataReferenceScope.column:
+    elif scope == MetadataReferenceScope.column and column_name is not None:
         return ColumnReference(
             table_name=table_name, column_name=column_name, file_id=file_id,
             parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.row:
+    elif scope == MetadataReferenceScope.row and row_id is not None:
         return RowReference(
             table_name=table_name, row_id=row_id, file_id=file_id,
             parent_id=parent_id, timestamp=timestamp)
-    elif scope == MetadataReferenceScope.row_col:
+    elif scope == MetadataReferenceScope.row_col and (
+            column_name is not None and row_id is not None):
         return RowColumnReference(
             table_name=table_name, column_name=column_name, row_id=row_id,
             file_id=file_id, parent_id=parent_id, timestamp=timestamp)
     else:  # pragma: no cover
-        raise ValueError(f'Unknown metadata scope "{scope}"')
+        raise ValueError(f'Unknown metadata scope "{scope}" or None value '
+                         f'encountered for a required value')
 # End from_record function
 
 

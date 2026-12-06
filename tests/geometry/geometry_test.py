@@ -13,6 +13,7 @@ from fudgeo.geometry import (
     LineString, Point, Polygon, MultiPoint, MultiLineString, MultiPolygon)
 
 
+@mark.performance
 @mark.skipif(version_info[:2] < (3, 11), reason='threshold based on 3.11')
 @mark.parametrize('scale, geom_type, expected', [
     (1, Point, 0.025),

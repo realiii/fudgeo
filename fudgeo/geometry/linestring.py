@@ -21,14 +21,13 @@ from fudgeo.geometry.util import (
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import ndarray
     from fudgeo.geometry.util import Envelope
 
 
 class BaseLineString(AbstractGeometry):
     """
-    Base Line String
+    Base LineString
     """
     __slots__ = '_coordinates',
 
@@ -87,7 +86,6 @@ class BaseLineString(AbstractGeometry):
         if self._args:
             self._coordinates = unpack_line(*self._args)
             self._args = None
-        # noinspection PyTypeChecker
         return self._coordinates
     # End coordinates property
 
@@ -136,7 +134,7 @@ class BaseLineString(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method
@@ -267,7 +265,6 @@ class BaseMultiLineString(AbstractGeometry):
         """
         srs_id = self.srs_id
         cls = self._class
-        # noinspection PyArgumentList
         return [cls(coords, srs_id=srs_id) for coords in coordinates]
     # End init built-in
 
@@ -277,7 +274,7 @@ class BaseMultiLineString(AbstractGeometry):
         Lines
         """
         if self._args:
-            # noinspection PyTypeChecker
+            # noinspection bad-argument-type
             self._lines = self._make_lines(unpack_lines(*self._args))
             self._args = None
         return self._lines
@@ -321,7 +318,7 @@ class BaseMultiLineString(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method

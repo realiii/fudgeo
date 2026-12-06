@@ -75,7 +75,7 @@ class AbstractGeometry(metaclass=ABCMeta):
 
     def to_gpkg(self) -> bytes:
         """
-        To Geopackage
+        To GeoPackage
         """
         env_code, env_wkb = self.envelope.to_wkb()
         ary = bytearray(make_header(srs_id=self.srs_id, is_empty=self.is_empty,
@@ -87,7 +87,7 @@ class AbstractGeometry(metaclass=ABCMeta):
     @abstractmethod
     def from_gpkg(cls, value: bytes) -> 'AbstractGeometry':  # pragma: nocover
         """
-        From Geopackage
+        From GeoPackage
         """
         pass
     # End from_gpkg method

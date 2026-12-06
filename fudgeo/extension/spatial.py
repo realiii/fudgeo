@@ -6,9 +6,9 @@ Spatial Type Functions
 
 from functools import lru_cache
 from sqlite3 import IntegrityError
-# noinspection PyPep8Naming
+# noinspection pep8-naming
 from struct import error as StructError, unpack
-from typing import Callable, TYPE_CHECKING, Type, Union
+from typing import Callable, Optional, TYPE_CHECKING, Type
 
 from fudgeo.alias import FLOAT, INT, NONES, QUADRUPLE
 from fudgeo.constant import (
@@ -75,7 +75,7 @@ def drop_spatial_index(conn: 'Connection', feature_class: 'FeatureClass') -> Non
 
 
 @lru_cache()
-def _find_bounds(geometry: bytes) -> Union[QUADRUPLE, NONES]:
+def _find_bounds(geometry: bytes) -> QUADRUPLE | NONES:
     """
     Find Bounds from Geometry, use envelope first, fail over to coordinates.
     Cache the results to avoid doing all the unpacking work in each function.
@@ -89,28 +89,28 @@ def _find_bounds(geometry: bytes) -> Union[QUADRUPLE, NONES]:
         return None, None, None, None
     if code:
         try:
-            # noinspection PyTypeChecker
             return unpack(
                 f'<{ENVELOPE_COUNT[code]}d', view[HEADER_OFFSET:offset])[:4]
         except (StructError, IndexError):  # pragma: no cover
             pass
     prefix = view[offset: offset + 5]
     try:
-        # noinspection PyTypeChecker
+        # noinspection bad-index
         geom_type = PREFIX_GEOM_TYPE[prefix]
     except KeyError:  # pragma: no cover
         return None, None, None, None
     if prefix in POINT_PREFIXES:
-        # noinspection PyProtectedMember
+        # noinspection unresolved-references,protected-member
         x, y, *_ = geom_type._unpack(view[offset:])
         return x, x, y, y
     else:
+        # noinspection bad-argument-type
         envelope = geom_type.from_gpkg(view).envelope
         return envelope.min_x, envelope.max_x, envelope.min_y, envelope.max_y
 # End _find_bounds function
 
 
-def _st_is_empty(geometry: bytes) -> INT:
+def _st_is_empty(geometry: Optional[bytes]) -> INT:
     """
     Is Empty
     """
@@ -153,7 +153,7 @@ def _st_max_y(geometry: bytes) -> FLOAT:
 # End _st_max_y function
 
 
-ST_FUNCS: dict[str, Callable[[bytes], Union[INT, FLOAT]]] = {
+ST_FUNCS: dict[str, Callable[[bytes], INT | FLOAT]] = {
     'ST_IsEmpty': _st_is_empty,
     'ST_MinX': _st_min_x,
     'ST_MaxX': _st_max_x,

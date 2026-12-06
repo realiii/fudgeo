@@ -5,76 +5,68 @@ Type Hint Aliases
 
 
 from datetime import datetime
-from typing import Optional, TYPE_CHECKING, Union
+from typing import Optional, TYPE_CHECKING, TypeAlias, Union
+
+from fudgeo.enumeration import ConstraintType
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyUnresolvedReferences
     from fudgeo.geopkg import (
         AbstractGeoPackage, FeatureClass, Field, GeoPackage,
         MemoryGeoPackage, Table)
-    # noinspection PyUnresolvedReferences
     from fudgeo.extension.metadata import (
         GeoPackageReference, TableReference, ColumnReference,
         RowReference, RowColumnReference)
-    # noinspection PyUnresolvedReferences
     from fudgeo.extension.schema import (
         EnumerationConstraint, GlobConstraint, RangeConstraint)
-    # noinspection PyUnresolvedReferences
     from fudgeo.geometry.linestring import (
         LineString, LineStringZ, LineStringM, LineStringZM)
-    # noinspection PyUnresolvedReferences
     from fudgeo.geometry.polygon import (
         LinearRing, LinearRingZ, LinearRingM, LinearRingZM,
         Polygon, PolygonZ, PolygonM, PolygonZM)
 
 
-GPKG = Union['GeoPackage', 'MemoryGeoPackage', 'AbstractGeoPackage']
+GPKG: TypeAlias = Union['GeoPackage', 'MemoryGeoPackage', 'AbstractGeoPackage']
 
-INT = Optional[int]
-BOOL = Optional[bool]
-DATE = Optional[datetime]
-FLOAT = Optional[float]
-STRING = Optional[str]
-BYTE_ARRAY = Optional[bytearray]
-
-
-TABLE = Union['Table', 'FeatureClass']
-FIELDS = Union[tuple['Field', ...], list['Field']]
-FIELD_NAMES = Union[tuple[str, ...], list[str]]
+INT: TypeAlias = Optional[int]
+BOOL: TypeAlias = Optional[bool]
+DATE: TypeAlias = Optional[datetime]
+FLOAT: TypeAlias = Optional[float]
+STRING: TypeAlias = Optional[str]
+BYTE_ARRAY: TypeAlias = Optional[bytearray]
 
 
-REFERENCE_RECORD = tuple[
-    str, STRING, STRING, INT, datetime, int, INT]
-REFERENCE = Union[
-    'GeoPackageReference', 'TableReference', 'ColumnReference',
-    'RowReference', 'RowColumnReference']
-REFERENCES = Union[REFERENCE, tuple[REFERENCE, ...], list[REFERENCE]]
+NAMES: TypeAlias = tuple[str, ...] | list[str]
+FIELD_NAMES: TypeAlias = NAMES
+
+TABLE: TypeAlias = Union['Table', 'FeatureClass']
+FIELDS: TypeAlias = tuple['Field', ...] | list['Field']
 
 
-RECORDS = list[
-    tuple[str, str, STRING, FLOAT, INT, FLOAT, INT, STRING]]
-CONSTRAINT = Union[
-    'EnumerationConstraint', 'GlobConstraint', 'RangeConstraint']
-CONSTRAINTS = Union[
-    CONSTRAINT, list[CONSTRAINT], tuple[CONSTRAINT, ...]]
+REFERENCE_RECORD: TypeAlias = tuple[str, STRING, STRING, INT, datetime, int, INT]
+REFERENCE_NON_ROW: TypeAlias = Union['GeoPackageReference', 'TableReference', 'ColumnReference']
+REFERENCE: TypeAlias = Union[REFERENCE_NON_ROW, 'RowReference', 'RowColumnReference']
+REFERENCES: TypeAlias = REFERENCE | tuple[REFERENCE, ...] | list[REFERENCE]
+REFERENCE_ITERABLE: TypeAlias = list[REFERENCE] | list[REFERENCE_NON_ROW]
 
 
-NONES = tuple[None, None, None, None]
-DOUBLE = tuple[float, float]
-TRIPLE = tuple[float, float, float]
-QUADRUPLE = tuple[float, float, float, float]
-COORDINATES = Union[list[DOUBLE], list[TRIPLE], list[QUADRUPLE]]
+RECORDS: TypeAlias = list[tuple[ConstraintType, str, STRING, FLOAT, INT, FLOAT, INT, STRING]]
+CONSTRAINT: TypeAlias = Union['EnumerationConstraint', 'GlobConstraint', 'RangeConstraint']
+CONSTRAINTS: TypeAlias = CONSTRAINT | list[CONSTRAINT] | tuple[CONSTRAINT, ...]
+CONSTRAINT_ITERABLE: TypeAlias = list[CONSTRAINT] | tuple[CONSTRAINT, ...]
 
 
-GEOMS = Union[
-    list['LineString'], list['LinearRing'], list['Polygon']]
-GEOMS_Z = Union[
-    list['LineStringZ'], list['LinearRingZ'], list['PolygonZ']]
-GEOMS_M = Union[
-    list['LineStringM'], list['LinearRingM'], list['PolygonM']]
-GEOMS_ZM = Union[
-    list['LineStringZM'], list['LinearRingZM'], list['PolygonZM']]
+NONES: TypeAlias = tuple[None, None, None, None]
+DOUBLE: TypeAlias = tuple[float, float]
+TRIPLE: TypeAlias = tuple[float, float, float]
+QUADRUPLE: TypeAlias = tuple[float, float, float, float]
+COORDINATES: TypeAlias = list[DOUBLE] | list[TRIPLE] | list[QUADRUPLE]
+
+
+GEOMS: TypeAlias = list['LineString'] | list['LinearRing'] | list['Polygon']
+GEOMS_Z: TypeAlias = list['LineStringZ'] | list['LinearRingZ'] | list['PolygonZ']
+GEOMS_M: TypeAlias = list['LineStringM'] | list['LinearRingM'] | list['PolygonM']
+GEOMS_ZM: TypeAlias = list['LineStringZM'] | list['LinearRingZM'] | list['PolygonZM']
 
 
 if __name__ == '__main__':  # pragma: no cover

@@ -20,7 +20,6 @@ from fudgeo.geometry.util import (
 
 
 if TYPE_CHECKING:  # pragma: no cover
-    # noinspection PyPackageRequirements
     from numpy import ndarray
     from fudgeo.geometry.util import Envelope
 
@@ -99,14 +98,16 @@ class BaseLinearRing(AbstractGeometry):
             ary, prefix=EMPTY, coordinates=self.coordinates)
     # End _to_wkb method
 
+    # noinspection method-overriding
     @classmethod
     def from_gpkg(cls, value: bytes) -> None:  # pragma: nocover
         """
-        From Geopackage, no-op for Linear Ring
+        From GeoPackage, no-op for Linear Ring
         """
         pass
     # End from_gpkg method
 
+    # noinspection method-overriding
     @classmethod
     def from_wkb(cls, value: bytes, srs_id: int) -> None:
         """
@@ -228,7 +229,7 @@ class BasePolygon(AbstractGeometry):
         Rings
         """
         if self._args:
-            # noinspection PyTypeChecker
+            # noinspection bad-argument-type
             self._rings = self._make_rings(
                 unpack_lines(*self._args, is_ring=True))
             self._args = None
@@ -274,7 +275,7 @@ class BasePolygon(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method
@@ -411,7 +412,7 @@ class BaseMultiPolygon(AbstractGeometry):
         Polygons
         """
         if self._args:
-            # noinspection PyTypeChecker
+            # noinspection bad-argument-type
             self._polygons = self._make_polygons(unpack_polygons(*self._args))
             self._args = None
         return self._polygons
@@ -455,7 +456,7 @@ class BaseMultiPolygon(AbstractGeometry):
     @classmethod
     def from_gpkg(cls, value: bytes) -> Any:
         """
-        From Geopackage
+        From GeoPackage
         """
         return lazy_unpack(cls=cls, value=value, dimension=cls._dimension)
     # End from_gpkg method

@@ -6,18 +6,15 @@ Utility Functions
 
 from functools import lru_cache
 from math import nan
-# noinspection PyPep8Naming
+# noinspection pep8-naming
 from struct import error as StructError, pack, unpack
-from typing import Any, Callable, TYPE_CHECKING, Union
+from typing import Any, Callable, TYPE_CHECKING
 from warnings import catch_warnings, simplefilter
 
 try:
-    # noinspection PyUnresolvedReferences,PyPackageRequirements
     from bottleneck import nanmax, nanmin
 except ModuleNotFoundError:
-    # noinspection PyPackageRequirements
     from numpy import nanmax, nanmin
-# noinspection PyPackageRequirements
 from numpy import array, frombuffer, ndarray
 
 from fudgeo.alias import GEOMS, GEOMS_M, GEOMS_Z, GEOMS_ZM
@@ -82,11 +79,12 @@ class Envelope:
         return f'Envelope({codes}, {x}, {y}, {z}, {m})'
     # End repr built-in
 
+    # noinspection method-overriding
     def __eq__(self, other: 'Envelope') -> bool:
         """
         Equality
         """
-        if not isinstance(other, Envelope):  # pragma: no cover
+        if not isinstance(other, self.__class__):  # pragma: no cover
             return NotImplemented
         code = self.code
         if code != other.code:
@@ -241,8 +239,7 @@ EMPTY_ENVELOPE: Envelope = Envelope(
     code=0, srs_id=0, min_x=nan, max_x=nan, min_y=nan, max_y=nan)
 
 
-def lazy_unpack(cls: Any, value: Union[bytes, bytearray],
-                dimension: int) -> Any:
+def lazy_unpack(cls: Any, value: bytes | bytearray, dimension: int) -> Any:
     """
     Unpack just the header and envelope, adding data to class for later use.
     """
@@ -257,6 +254,28 @@ def lazy_unpack(cls: Any, value: Union[bytes, bytearray],
     obj._args = view[offset:], dimension
     return obj
 # End lazy_unpack function
+
+
+def lazy_unpack_shapely(value: bytes | bytearray) -> tuple[bool, int, bytes]:
+    """
+    Unpack just the header, return is_empty, srs_id, and geometry binary data
+    """
+    srs_id, _, offset, is_empty = unpack_header(bytes(value[:HEADER_OFFSET]))
+    if is_empty:
+        return is_empty, srs_id, EMPTY
+    return is_empty, srs_id, value[offset:]
+# End lazy_unpack_shapely function
+
+
+def lazy_unpack_wkb(value: bytes | bytearray, empty: bytes) -> bytes:
+    """
+    Unpack just the header to get offset then return the WKB
+    """
+    *_, offset, is_empty = unpack_header(bytes(value[:HEADER_OFFSET]))
+    if is_empty:
+        return empty
+    return value[offset:]
+# End lazy_unpack_wkb function
 
 
 def unpack_line(view: memoryview, dimension: int,
@@ -302,7 +321,7 @@ def pack_coordinates(ary: bytearray, prefix: bytes, coordinates: ndarray,
     length = len(data)
     view = memoryview(data)
     step = length // count
-    prefix = POINT_PREFIX_ZM.get((has_z, has_m))
+    prefix = POINT_PREFIX_ZM[(has_z, has_m)]
     for i in range(0, length, step):
         ary.extend(prefix)
         ary.extend(view[i:i + step])
@@ -372,7 +391,7 @@ def make_header(srs_id: int, is_empty: bool, envelope_code: int = 0) -> bytes:
 
 
 @lru_cache(maxsize=None)
-def unpack_header(view: Union[bytes, memoryview]) -> tuple[int, int, int, bool]:
+def unpack_header(view: bytes | memoryview) -> tuple[int, int, int, bool]:
     """
     Cached Unpacking of a GeoPackage Geometry Header
     """
@@ -387,7 +406,7 @@ def unpack_envelope(code: int, srs_id: int, view: memoryview) -> Envelope:
     """
     Unpack Envelope
 
-    From Geopackage spec (v1.3.1)
+    From GeoPackage spec (v1.3.1)
     0: no envelope (space saving slower indexing option), 0 bytes
     1: envelope is [minx, maxx, miny, maxy], 32 bytes
     2: envelope is [minx, maxx, miny, maxy, minz, maxz], 48 bytes
@@ -546,6 +565,7 @@ def _envelope_xy(srs_id: int, xs: ndarray, ys: ndarray) -> Envelope:
     """
     Envelope XY
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -559,6 +579,7 @@ def _envelope_xyz(srs_id: int, xs: ndarray, ys: ndarray, zs: ndarray) -> Envelop
     """
     Envelope XYZ
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -574,6 +595,7 @@ def _envelope_xym(srs_id: int, xs: ndarray, ys: ndarray, ms: ndarray) -> Envelop
     """
     Envelope XYM
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -590,6 +612,7 @@ def _envelope_xyzm(srs_id: int, xs: ndarray, ys: ndarray,
     """
     Envelope XYZM
     """
+    # noinspection bad-argument-type
     with catch_warnings():
         simplefilter('ignore', category=RuntimeWarning)
         min_x, max_x = nanmin(xs), nanmax(xs)
@@ -602,7 +625,7 @@ def _envelope_xyzm(srs_id: int, xs: ndarray, ys: ndarray,
 # End _envelope_xyzm function
 
 
-ENV_GEOM: dict[int, Callable[[Union[GEOMS, GEOMS_Z, GEOMS_M, GEOMS_ZM]], Envelope]] = {
+ENV_GEOM: dict[int, Callable[[GEOMS | GEOMS_Z | GEOMS_M | GEOMS_ZM], Envelope]] = {
     EnvelopeCode.empty: lambda _: EMPTY_ENVELOPE,
     EnvelopeCode.xy: envelope_from_geometries,
     EnvelopeCode.xyz: envelope_from_geometries_z,
