@@ -134,9 +134,16 @@ def _register_wkb() -> None:
     """
     Register Converter for WKB
     """
-    for lookup in FUDGEO_GEOMETRY_LOOKUP.values():
+    # NOTE srs_id value not important the end result of unpacking is only WKB
+    srs_id = 0
+    for shape_type, lookup in FUDGEO_GEOMETRY_LOOKUP.items():
         for cls in lookup.values():
-            register_converter(f'{WKB}{cls.__name__}', lazy_unpack_wkb)
+            if shape_type == ShapeType.point:
+                empty = cls.empty(srs_id).wkb
+            else:
+                empty = cls([], srs_id=srs_id).wkb
+            register_converter(
+                f'{WKB}{cls.__name__}', partial(lazy_unpack_wkb, empty=empty))
 # End _register_wkb function
 
 
