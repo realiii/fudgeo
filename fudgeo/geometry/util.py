@@ -267,11 +267,13 @@ def lazy_unpack_shapely(value: bytes | bytearray) -> tuple[bool, int, bytes]:
 # End lazy_unpack_shapely function
 
 
-def lazy_unpack_wkb(value: bytes | bytearray) -> bytes:
+def lazy_unpack_wkb(value: bytes | bytearray, empty: bytes) -> bytes:
     """
     Unpack just the header to get offset then return the WKB
     """
-    *_, offset, _ = unpack_header(bytes(value[:HEADER_OFFSET]))
+    *_, offset, is_empty = unpack_header(bytes(value[:HEADER_OFFSET]))
+    if is_empty:
+        return empty
     return value[offset:]
 # End lazy_unpack_wkb function
 
