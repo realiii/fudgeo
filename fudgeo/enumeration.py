@@ -40,6 +40,26 @@ class ShapeType(StrEnum):
 # End ShapeType class
 
 
+class OnInvalid(StrEnum):
+    """
+    On Invalid Options for Shapely
+    """
+    raise_ = 'raise'
+    fix = 'fix'
+    ignore = 'ignore'
+# End OnInvalid class
+
+
+class GeometryOption(StrEnum):
+    """
+    Geometry Option
+    """
+    fudgeo = 'fudgeo'
+    shapely = 'shapely'
+    wkb = 'wkb'
+# End GeometryOption class
+
+
 class FieldType(StrEnum):
     """
     Field Types

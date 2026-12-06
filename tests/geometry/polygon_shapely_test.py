@@ -5,7 +5,7 @@ Test Polygons with Shapely
 
 from math import isnan
 
-from pytest import mark
+from pytest import importorskip, mark
 try:
     from shapely.coordinates import get_coordinates
     from shapely.geometry import (
@@ -31,6 +31,7 @@ from tests.wkb import (
 
 
 pytestmark = [mark.shapely]
+importorskip('shapely', reason='shapely required for these tests')
 
 
 def test_empty_polygon_gpkg():

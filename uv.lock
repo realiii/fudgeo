@@ -219,24 +219,29 @@ dependencies = [
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
+[package.optional-dependencies]
+io = [
+    { name = "shapely" },
+]
+
 [package.dev-dependencies]
 dev = [
     { name = "coverage" },
     { name = "pytest" },
-    { name = "shapely" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "bottleneck", specifier = ">=1.6.0" },
     { name = "numpy", specifier = ">=2.3.0" },
+    { name = "shapely", marker = "extra == 'io'", specifier = ">=2.1.0" },
 ]
+provides-extras = ["io"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "coverage", specifier = ">=7.18.0" },
     { name = "pytest", specifier = ">=9.2.0" },
-    { name = "shapely", specifier = ">=2.2.0" },
 ]
 
 [[package]]

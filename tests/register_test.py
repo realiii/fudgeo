@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Test Utility Functions
+Test Register Adapt and Convert Functions
 """
 
 
@@ -8,8 +8,8 @@ from datetime import date, datetime, timedelta, timezone
 
 from pytest import mark
 
-from fudgeo.util import (
-    adapt_date, adapt_datetime, convert_date, convert_datetime)
+from fudgeo.register import (
+    _adapt_date, _adapt_datetime, _convert_date, _convert_datetime)
 
 
 @mark.parametrize('val, expected', [
@@ -35,7 +35,7 @@ def test_convert_datetime(val, expected):
     """
     Test the datetime converter
     """
-    assert convert_datetime(val) == expected
+    assert _convert_datetime(val) == expected
 # End test_convert_datetime function
 
 
@@ -62,7 +62,7 @@ def test_adapt_datetime(expected, val):
     """
     Test the datetime adapter
     """
-    assert adapt_datetime(val) == expected
+    assert _adapt_datetime(val) == expected
 # End test_adapt_datetime function
 
 
@@ -89,7 +89,7 @@ def test_convert_date(val, expected):
     """
     Test the date converter
     """
-    assert convert_date(val) == expected
+    assert _convert_date(val) == expected
 # End test_convert_date function
 
 
@@ -105,7 +105,7 @@ def test_adapt_date(expected, val):
     """
     Test the date adapter
     """
-    assert adapt_date(val) == expected
+    assert _adapt_date(val) == expected
 # End test_adapt_date function
 
 

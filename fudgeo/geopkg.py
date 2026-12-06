@@ -5,40 +5,28 @@ GeoPackage
 
 
 from abc import ABCMeta, abstractmethod
-from datetime import date, datetime
 from functools import cached_property
 from math import isnan, nan
 from operator import itemgetter
 from pathlib import Path
-from sqlite3 import (
-    DatabaseError, PARSE_COLNAMES, PARSE_DECLTYPES, connect, register_adapter,
-    register_converter)
+from sqlite3 import DatabaseError, PARSE_COLNAMES, PARSE_DECLTYPES, connect
 from typing import Any, Callable, Optional, TYPE_CHECKING, Type, Union
-
-from numpy import (
-    int8, int16, int32, int64, short, intc, intp, int_, long, longlong, uint8,
-    uint16, uint32, uint64, ushort, uintc, uintp, uint, ulong, ulonglong)
 
 from fudgeo.alias import FIELDS, FIELD_NAMES, GPKG, INT, STRING
 from fudgeo.constant import (
     ADD_PROPERTIES, COMMA_SPACE, FETCH_SIZE, FID, GPKG_EXT, MEMORY, MULTI,
-    SHAPE, SHAPE_TYPE, SRS)
+    ROWID, SHAPE, SHAPELY, SHAPE_TYPE, SRS, WKB)
 from fudgeo.context import ExecuteMany, ForeignKeys
 from fudgeo.enumeration import (
-    DataType, FieldPropertyType, FieldType, GPKGFlavors, ShapeType)
+    DataType, FieldPropertyType, FieldType, GPKGFlavors, GeometryOption,
+    ShapeType, OnInvalid)
 from fudgeo.extension.metadata import (
     Metadata, add_metadata_extension, copy_metadata, has_metadata_extension)
 from fudgeo.extension.ogr import add_ogr_contents, has_ogr_contents
 from fudgeo.extension.schema import (
     Schema, add_schema_extension, copy_schema, has_schema_extension)
-from fudgeo.extension.spatial import (
-    ST_FUNCS, add_spatial_index, drop_spatial_index)
-from fudgeo.geometry import (
-    LineString, LineStringM, LineStringZ, LineStringZM, MultiLineString,
-    MultiLineStringM, MultiLineStringZ, MultiLineStringZM, MultiPoint,
-    MultiPointM, MultiPointZ, MultiPointZM, MultiPolygon, MultiPolygonM,
-    MultiPolygonZ, MultiPolygonZM, Point, PointM, PointZ, PointZM, Polygon,
-    PolygonM, PolygonZ, PolygonZM)
+from fudgeo.extension.spatial import add_spatial_index, drop_spatial_index
+from fudgeo.register import HAS_SHAPELY_ZM_SUPPORT, geopackage_registration
 from fudgeo.sql import (
     ADD_COLUMN, CHECK_SRS_EXISTS, CREATE_FEATURE_TABLE, CREATE_INDEX,
     CREATE_OGR_CONTENTS, CREATE_TABLE, CREATE_UNIQUE_INDEX, DEFAULT_EPSG_RECS,
@@ -55,61 +43,11 @@ from fudgeo.sql import (
     SELECT_TABLES_BY_TYPE, SELECT_TABLE_FIELD_ALIAS_COMMENT, TABLE_EXISTS,
     UPDATE_EXTENT, UPDATE_GPKG_OGR_CONTENTS)
 from fudgeo.util import (
-    adapt_date, adapt_datetime, check_geometry_name, check_primary_name,
-    convert_date, convert_datetime, escape_name, get_extent, now)
+    check_geometry_name, check_primary_name, escape_name, get_extent, now)
 
 
 if TYPE_CHECKING:  # pragma: no cover
     from sqlite3 import Connection, Cursor
-    from fudgeo.geometry.base import AbstractGeometry
-
-
-def _adapt_geometry(val: 'AbstractGeometry') -> bytes:
-    """
-    Adapt Geometry to GeoPackage
-    """
-    return val.to_gpkg()
-# End _adapt_geometry function
-
-
-def _register_geometry() -> None:
-    """
-    Register adapters and converters for geometry / geopackage
-    """
-    classes = (
-        Point, PointZ, PointM, PointZM, MultiPoint, MultiPointZ, MultiPointM,
-        MultiPointZM, LineString, LineStringZ, LineStringM, LineStringZM,
-        MultiLineString, MultiLineStringZ, MultiLineStringM, MultiLineStringZM,
-        Polygon, PolygonZ, PolygonM, PolygonZM, MultiPolygon, MultiPolygonZ,
-        MultiPolygonM, MultiPolygonZM)
-    for cls in classes:
-        register_adapter(cls, _adapt_geometry)
-        register_converter(cls.__name__, cls.from_gpkg)
-# End _register_geometry function
-
-
-def _register_numpy_integers() -> None:
-    """
-    Register NumPy integers
-    """
-    for int_type in (
-            int8, int16, int32, int64,
-            intc, intp, int_,
-            short, long, longlong,
-            uint8, uint16, uint32, uint64,
-            uintc, uintp, uint,
-            ushort, ulong, ulonglong):
-        register_adapter(int_type, int)
-# End _register_numpy_integers function
-
-
-def _add_st_functions(conn: 'Connection') -> None:
-    """
-    Add ST Functions
-    """
-    for name, func in ST_FUNCS.items():
-        conn.create_function(name, 1, func)
-# End _add_st_functions function
 
 
 class Field:
@@ -271,14 +209,7 @@ class AbstractGeoPackage(metaclass=ABCMeta):
         Register Functions / Functionality
         """
         connection.execute("""PRAGMA foreign_keys = true""")
-        _register_geometry()
-        _register_numpy_integers()
-        _add_st_functions(connection)
-        register_converter('timestamp', convert_datetime)
-        register_converter('datetime', convert_datetime)
-        register_converter('date', convert_date)
-        register_adapter(date, adapt_date)
-        register_adapter(datetime, adapt_datetime)
+        geopackage_registration(connection)
     # End _register_functions method
 
     @property
@@ -1227,7 +1158,7 @@ class Table(BaseTable):
         if include_primary:
             fields = self._include_primary(fields)
         if not fields:
-            field_names = 'ROWID'
+            field_names = ROWID
         else:
             field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
         return self._execute_select(
@@ -1488,11 +1419,11 @@ class FeatureClass(BaseTable):
     # End geometry_type property
 
     @property
-    def shape_type(self) -> str:
+    def shape_type(self) -> ShapeType:
         """
         Shape Type
         """
-        return self.geometry_type.upper().rstrip('ZM')
+        return ShapeType(self.geometry_type.upper().rstrip('ZM'))
     # End shape_type property
 
     @property
@@ -1624,7 +1555,7 @@ class FeatureClass(BaseTable):
         if not self.is_multi_part:
             return self.copy(
                 name, overwrite=overwrite, geopackage=geopackage, **kwargs)
-        kwargs[SHAPE_TYPE] = self.shape_type.replace(MULTI, '')
+        kwargs[SHAPE_TYPE] = ShapeType(self.shape_type.replace(MULTI, ''))
         insert_sql, select_sql, target = self._shared_create(
             name=name, overwrite=overwrite, geopackage=geopackage, **kwargs)
         cursor = self.geopackage.connection.execute(select_sql)
@@ -1646,7 +1577,9 @@ class FeatureClass(BaseTable):
 
     def select(self, fields: FIELDS | FIELD_NAMES = (),
                where_clause: str = '', include_geometry: bool = True,
-               include_primary: bool = False, limit: INT = None) -> 'Cursor':
+               include_primary: bool = False, limit: INT = None,
+               geometry_option: GeometryOption = GeometryOption.fudgeo,
+               on_invalid: OnInvalid = OnInvalid.raise_) -> 'Cursor':
         """
         Builds a SELECT statement from fields, where clause, and options.
         Returns a cursor for the SELECT statement.
@@ -1660,13 +1593,19 @@ class FeatureClass(BaseTable):
             fields = self._include_primary(fields)
         field_names = COMMA_SPACE.join(f.escaped_name for f in fields)
         if include_geometry:
-            geom = f'{self.geometry_column_name} "[{self.geometry_type}]"'
+            geom_type = self.geometry_type
+            if geometry_option == GeometryOption.shapely:
+                if HAS_SHAPELY_ZM_SUPPORT:
+                    geom_type = f'{SHAPELY}{geom_type}{on_invalid.title()}'
+            elif geometry_option == GeometryOption.wkb:
+                geom_type = f'{WKB}{geom_type}'
+            geom = f'{self.geometry_column_name} "[{geom_type}]"'
             if field_names:
                 field_names = f'{geom}{COMMA_SPACE}{field_names}'
             else:
                 field_names = geom
         if not field_names:
-            field_names = 'ROWID'
+            field_names = ROWID
         return self._execute_select(
             field_names=field_names, where_clause=where_clause, limit=limit)
     # End select method

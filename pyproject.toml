@@ -28,6 +28,11 @@ dependencies = [
 ]
 requires-python = ">=3.11"
 
+[project.optional-dependencies]
+io = [
+    "shapely>=2.1.0",
+]
+
 [tool.setuptools]
 packages = ["fudgeo", "fudgeo.geometry", "fudgeo.extension"]
 include-package-data = true
@@ -36,7 +41,6 @@ include-package-data = true
 dev = [
     "coverage>=7.18.0",
     "pytest>=9.2.0",
-    "shapely>=2.2.0",
 ]
 
 [project.urls]

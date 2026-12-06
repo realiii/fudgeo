@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 from fudgeo.sql import CREATE_EXTENSIONS_TABLE, HAS_EXTENSIONS
 
+
 if TYPE_CHECKING:  # pragma: no cover
     from sqlite3 import Connection
 

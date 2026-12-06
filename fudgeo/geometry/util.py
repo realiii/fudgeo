@@ -256,6 +256,28 @@ def lazy_unpack(cls: Any, value: bytes | bytearray, dimension: int) -> Any:
 # End lazy_unpack function
 
 
+def lazy_unpack_shapely(value: bytes | bytearray) -> tuple[bool, int, bytes]:
+    """
+    Unpack just the header, return is_empty, srs_id, and geometry binary data
+    """
+    srs_id, _, offset, is_empty = unpack_header(bytes(value[:HEADER_OFFSET]))
+    if is_empty:
+        return is_empty, srs_id, EMPTY
+    return is_empty, srs_id, value[offset:]
+# End lazy_unpack_shapely function
+
+
+def lazy_unpack_wkb(value: bytes | bytearray, empty: bytes) -> bytes:
+    """
+    Unpack just the header to get offset then return the WKB
+    """
+    *_, offset, is_empty = unpack_header(bytes(value[:HEADER_OFFSET]))
+    if is_empty:
+        return empty
+    return value[offset:]
+# End lazy_unpack_wkb function
+
+
 def unpack_line(view: memoryview, dimension: int,
                 is_ring: bool = False) -> ndarray:
     """
