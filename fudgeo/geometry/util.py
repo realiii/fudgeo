@@ -79,12 +79,11 @@ class Envelope:
         return f'Envelope({codes}, {x}, {y}, {z}, {m})'
     # End repr built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'Envelope') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equality
         """
-        if not isinstance(other, self.__class__):  # pragma: no cover
+        if not isinstance(other, Envelope):  # pragma: no cover
             return NotImplemented
         code = self.code
         if code != other.code:

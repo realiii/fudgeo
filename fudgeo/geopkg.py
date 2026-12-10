@@ -87,12 +87,11 @@ class Field:
         return definition
     # End repr built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'Field') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equality Implementation
         """
-        if not isinstance(other, self.__class__):  # pragma: no cover
+        if not isinstance(other, Field):  # pragma: no cover
             return NotImplemented
         return repr(self).casefold() == repr(other).casefold()
     # End eq built-int
@@ -1633,12 +1632,11 @@ class SpatialReferenceSystem:
         self.description: str = description
     # End init built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'SpatialReferenceSystem') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equals
         """
-        if not isinstance(other, self.__class__):  # pragma: no cover
+        if not isinstance(other, SpatialReferenceSystem):  # pragma: no cover
             return NotImplemented
         getter = itemgetter(*(1, 2, 3, 4))
         return getter(self.as_record()) == getter(other.as_record())
