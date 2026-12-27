@@ -34,6 +34,8 @@ BYTE_CODE: str = '<BI'
 COUNT_CODE: str = '<I'
 HEADER_CODE: str = '<2s2bi'
 
+DTYPE: str = 'u1'
+
 TWO_D: int = 2
 THREE_D: int = 3
 FOUR_D: int = 4

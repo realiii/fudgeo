@@ -3,6 +3,7 @@
 Test Polygons
 """
 
+from numpy import arange
 from pytest import mark, raises
 
 from fudgeo.constant import WGS84
@@ -183,6 +184,41 @@ def test_multi_polygon(header, cls, values, env_code, wkb_func, env):
     assert geo['bbox'] == env.bounding_box
     assert sum(1 for _ in multi) == len(values)
 # End test_multi_polygon function
+
+
+@mark.parametrize('cls, dimension', [
+    (MultiPolygon, 2),
+    (MultiPolygonZ, 3),
+    (MultiPolygonM, 3),
+    (MultiPolygonZM, 4)])
+def test_multi_polygon_many_non_contiguous_rings(cls, dimension):
+    """
+    Test MultiPolygon round trips with many small, strided rings
+    """
+    values = []
+    for polygon in range(48):
+        rings = []
+        for ring in range(polygon % 4):
+            coordinates = arange(3 * dimension * 2, dtype=float).reshape(
+                3, dimension * 2)[:, ::2] + (polygon * 100 + ring * 10)
+            rings.append(coordinates[(polygon + ring) % 4:])
+        values.append(rings)
+
+    multi = cls(values, srs_id=WGS84)
+    contiguous = cls(
+        [[ring.copy() for ring in polygon] for polygon in values],
+        srs_id=WGS84)
+    assert multi.wkb == contiguous.wkb
+
+    result = cls.from_wkb(multi.wkb, srs_id=WGS84)
+    assert result == multi
+    assert len(result.polygons) == len(values)
+    assert all(
+        len(actual.rings) == len(source)
+        and all((ring.coordinates == coordinates).all()
+                for ring, coordinates in zip(actual.rings, source))
+        for actual, source in zip(result.polygons, values))
+# End test_multi_polygon_many_non_contiguous_rings function
 
 
 @mark.parametrize('cls, env_code, data', [
