@@ -1261,6 +1261,14 @@ class TestCopy:
         assert any(
             sql.startswith('INSERT INTO COPY_TARGET(') and ' SELECT ' in sql
             for sql in executed)
+        insert_index = next(
+            i for i, sql in enumerate(executed)
+            if sql.startswith('INSERT INTO COPY_TARGET(') and ' SELECT ' in sql)
+        index_index = next(
+            i for i, sql in enumerate(executed)
+            if sql.startswith('CREATE VIRTUAL TABLE')
+            and 'RTREE_COPY_TARGET_' in sql)
+        assert insert_index < index_index
         assert result.count == 2
         records = result.select(fields='category').fetchall()
         assert [(geom.x, geom.y, category)
@@ -1299,6 +1307,133 @@ class TestCopy:
             for sql in executed)
         assert result.count == len(rows)
     # End test_copy_feature_class_same_geopackage_narrow function
+
+    def test_copy_feature_class_unindexed_source(self, setup_geopackage):
+        """
+        Test copy method preserves an unindexed Feature Class
+        """
+        _, gpkg, srs, _ = setup_geopackage
+        source = gpkg.create_feature_class(
+            name='copy_source', srs=srs, spatial_index=False)
+        with gpkg.connection as conn:
+            conn.execute(
+                f'INSERT INTO {source.escaped_name} '
+                f'({source.geometry_column_name}) VALUES (?)',
+                (Point(x=1, y=2, srs_id=srs.srs_id),))
+
+        result = source.copy('copy_target')
+
+        assert result.count == 1
+        assert not result.has_spatial_index
+    # End test_copy_feature_class_unindexed_source function
+
+    def test_copy_feature_class_cross_geopackage_defers_spatial_index(
+            self, setup_geopackage, mem_gpkg):
+        """
+        Test copy to another GeoPackage defers spatial index creation
+        """
+        _, gpkg, srs, _ = setup_geopackage
+        source = gpkg.create_feature_class(name='copy_source', srs=srs)
+        with gpkg.connection as conn:
+            conn.execute(
+                f'INSERT INTO {source.escaped_name} '
+                f'({source.geometry_column_name}) VALUES (?)',
+                (Point(x=1, y=2, srs_id=srs.srs_id),))
+
+        statements = []
+        mem_gpkg.connection.set_trace_callback(statements.append)
+        try:
+            result = source.copy('copy_target', geopackage=mem_gpkg)
+        finally:
+            mem_gpkg.connection.set_trace_callback(None)
+
+        executed = [' '.join(sql.upper().split()) for sql in statements]
+        insert_index = next(
+            i for i, sql in enumerate(executed)
+            if sql.startswith('INSERT INTO COPY_TARGET('))
+        index_index = next(
+            i for i, sql in enumerate(executed)
+            if sql.startswith('CREATE VIRTUAL TABLE')
+            and 'RTREE_COPY_TARGET_' in sql)
+        assert insert_index < index_index
+        assert result.count == 1
+        assert result.has_spatial_index
+        with mem_gpkg.connection as conn:
+            count, = conn.execute(
+                f'SELECT COUNT(*) FROM {result._spatial_index_name}').fetchone()
+        assert count == result.count
+    # End test_copy_feature_class_cross_geopackage_defers_spatial_index method
+
+    @mark.parametrize('add_index', [False, True])
+    def test_explode_defers_spatial_index(self, setup_geopackage, add_index):
+        """
+        Test explode defers spatial index creation when source is indexed
+        """
+        _, gpkg, srs, _ = setup_geopackage
+        source = gpkg.create_feature_class(
+            name='explode_source', srs=srs,
+            shape_type=ShapeType.multi_point, spatial_index=add_index)
+        with gpkg.connection as conn:
+            conn.execute(
+                f'INSERT INTO {source.escaped_name} '
+                f'({source.geometry_column_name}) VALUES (?)',
+                (MultiPoint([(1, 2), (3, 4)], srs_id=srs.srs_id),))
+        source.extent = (1, 2, 3, 4)
+
+        statements = []
+        gpkg.connection.set_trace_callback(statements.append)
+        try:
+            result = source.explode('explode_target')
+        finally:
+            gpkg.connection.set_trace_callback(None)
+
+        assert result.count == 2
+        assert result.has_spatial_index is add_index
+        assert result.extent == (1, 2, 3, 4)
+        executed = [' '.join(sql.upper().split()) for sql in statements]
+        if add_index:
+            insert_index = next(
+                i for i, sql in enumerate(executed)
+                if sql.startswith('INSERT INTO EXPLODE_TARGET('))
+            index_index = next(
+                i for i, sql in enumerate(executed)
+                if sql.startswith('CREATE VIRTUAL TABLE')
+                and 'RTREE_EXPLODE_TARGET_' in sql)
+            assert insert_index < index_index
+            with gpkg.connection as conn:
+                count, = conn.execute(
+                    f'SELECT COUNT(*) FROM {result._spatial_index_name}').fetchone()
+                ids = [row[0] for row in conn.execute(
+                    f'SELECT {result.primary_key_field.escaped_name} '
+                    f'FROM {result.escaped_name} ORDER BY '
+                    f'{result.primary_key_field.escaped_name}').fetchall()]
+                conn.execute(
+                    f'UPDATE {result.escaped_name} '
+                    f'SET {result.geometry_column_name} = ? '
+                    f'WHERE {result.primary_key_field.escaped_name} = ?',
+                    (Point(x=5, y=6, srs_id=srs.srs_id), ids[0]))
+                bounds = conn.execute(
+                    f'SELECT minx, maxx, miny, maxy '
+                    f'FROM {result._spatial_index_name} WHERE id = ?',
+                    (ids[0],)).fetchone()
+                conn.execute(
+                    f'INSERT INTO {result.escaped_name} '
+                    f'({result.geometry_column_name}) VALUES (?)',
+                    (Point(x=7, y=8, srs_id=srs.srs_id),))
+                conn.execute(
+                    f'DELETE FROM {result.escaped_name} '
+                    f'WHERE {result.primary_key_field.escaped_name} = ?',
+                    (ids[1],))
+                index_count, = conn.execute(
+                    f'SELECT COUNT(*) FROM {result._spatial_index_name}').fetchone()
+            assert count == result.count
+            assert bounds == (5, 5, 6, 6)
+            assert index_count == result.count
+        else:
+            assert not any(
+                sql.startswith('CREATE VIRTUAL TABLE')
+                and 'RTREE_EXPLODE_TARGET_' in sql for sql in executed)
+    # End test_explode_defers_spatial_index method
 
     def test_copy_table_same_geopackage(self, setup_geopackage):
         """

@@ -1287,8 +1287,7 @@ class FeatureClass(BaseTable):
             srs=kwargs.pop(SRS, self.spatial_reference_system),
             fields=self._remove_special(self.fields),
             description=description or self.description, overwrite=overwrite,
-            z_enabled=self.has_z, m_enabled=self.has_m,
-            spatial_index=self.has_spatial_index,
+            z_enabled=self.has_z, m_enabled=self.has_m, spatial_index=False,
             geom_name=geom_name or self.geometry_column_name,
             pk_name=pk_name or self.primary_key_field.name, **kwargs)
         insert_sql, select_sql = self._make_copy_sql(target, where_clause)
@@ -1575,6 +1574,8 @@ class FeatureClass(BaseTable):
                     self._update_srs_id(features, srs_id=srs_id, parts=False)
                     executor(sql=insert_sql, data=features)
                 target.extent = get_extent(target)
+        if self.has_spatial_index:
+            target.add_spatial_index()
         copy_metadata(self, target)
         copy_schema(self, target)
         return target
@@ -1611,6 +1612,8 @@ class FeatureClass(BaseTable):
                     rows.extend((geom, *values) for geom in geoms)
                 executor(sql=insert_sql, data=rows)
             target.extent = self.extent
+        if self.has_spatial_index:
+            target.add_spatial_index()
         copy_metadata(self, target, exclude_row=True)
         copy_schema(self, target)
         return target
