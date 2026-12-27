@@ -703,6 +703,27 @@ class BaseTable:
         return fields
     # End _remove_special method
 
+    def _make_sql_copy_shortcut(self, target: 'BaseTable', where_clause: str,
+                                source_geom: str = '', target_geom: str = '') -> str:
+        """
+        Make Copy INSERT ... SELECT SQL when GeoPackages are the same
+        """
+        names = [f.escaped_name for f in self._remove_special(self.fields)]
+        source_names = target_names = names
+        if source_geom:
+            source_names = source_geom, *names
+        if target_geom:
+            target_names = target_geom, *names
+        cols = COMMA_SPACE.join(target_names)
+        # noinspection SqlNoDataSourceInspection
+        sql = f"""INSERT INTO {target.escaped_name}({cols})
+                  SELECT {COMMA_SPACE.join(source_names)} 
+                  FROM {self.escaped_name}"""
+        if where_clause:
+            sql = f'{sql} WHERE {where_clause}'
+        return sql
+    # End _make_sql_copy_shortcut method
+
     def _validate_fields(self, fields: Field | str | FIELDS | FIELD_NAMES) -> list[Field]:
         """
         Validate Input Fields
@@ -1131,12 +1152,19 @@ class Table(BaseTable):
             fields=self._remove_special(self.fields),
             description=description or self.description,
             overwrite=overwrite, **kwargs)
-        insert_sql, select_sql = self._make_copy_sql(target, where_clause)
-        cursor = self.geopackage.connection.execute(select_sql)
-        # noinspection bad-context-manager
-        with target.geopackage.connection as conn:
-            while records := cursor.fetchmany(FETCH_SIZE):
-                conn.executemany(insert_sql, records)
+        if self._check_same_geopackage(self.geopackage, target.geopackage):
+            insert_select_sql = self._make_sql_copy_shortcut(
+                target=target, where_clause=where_clause)
+            # noinspection bad-context-manager
+            with target.geopackage.connection as conn:
+                conn.execute(insert_select_sql)
+        else:
+            insert_sql, select_sql = self._make_copy_sql(target, where_clause)
+            cursor = self.geopackage.connection.execute(select_sql)
+            # noinspection bad-context-manager
+            with target.geopackage.connection as conn:
+                while records := cursor.fetchmany(FETCH_SIZE):
+                    conn.executemany(insert_sql, records)
         copy_metadata(self, target)
         copy_schema(self, target)
         return target
@@ -1524,15 +1552,29 @@ class FeatureClass(BaseTable):
             name=name, description=description, where_clause=where_clause,
             overwrite=overwrite, geopackage=geopackage, geom_name=geom_name,
             pk_name=pk_name, **kwargs)
-        cursor = self.geopackage.connection.execute(select_sql)
-        # noinspection bad-context-manager
-        with (target.geopackage.connection as conn,
-              ExecuteMany(connection=conn, table=target) as executor):
-            srs_id = target.spatial_reference_system.srs_id
-            while features := cursor.fetchmany(FETCH_SIZE):
-                self._update_srs_id(features, srs_id=srs_id, parts=False)
-                executor(sql=insert_sql, data=features)
-            target.extent = get_extent(target)
+        same_geopackage = self._check_same_geopackage(
+            self.geopackage, target.geopackage)
+        same_srs = (self.spatial_reference_system.srs_id ==
+                    target.spatial_reference_system.srs_id)
+        if same_geopackage and same_srs:
+            insert_select_sql = self._make_sql_copy_shortcut(
+                target=target, where_clause=where_clause,
+                source_geom=self.geometry_column_name,
+                target_geom=target.geometry_column_name)
+            # noinspection bad-context-manager
+            with target.geopackage.connection as conn:
+                conn.execute(insert_select_sql)
+                target.extent = get_extent(target)
+        else:
+            cursor = self.geopackage.connection.execute(select_sql)
+            # noinspection bad-context-manager
+            with (target.geopackage.connection as conn,
+                  ExecuteMany(connection=conn, table=target) as executor):
+                srs_id = target.spatial_reference_system.srs_id
+                while features := cursor.fetchmany(FETCH_SIZE):
+                    self._update_srs_id(features, srs_id=srs_id, parts=False)
+                    executor(sql=insert_sql, data=features)
+                target.extent = get_extent(target)
         copy_metadata(self, target)
         copy_schema(self, target)
         return target

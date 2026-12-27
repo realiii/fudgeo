@@ -1231,6 +1231,106 @@ class TestCopy:
     """
     Test Copy
     """
+    def test_copy_feature_class_same_geopackage(self, setup_geopackage):
+        """
+        Test copy method for Feature Class in the same GeoPackage
+        """
+        _, gpkg, srs, _ = setup_geopackage
+        source = gpkg.create_feature_class(
+            name='copy_source', srs=srs,
+            fields=(Field('category', FieldType.integer),))
+        rows = [
+            (Point(x=1, y=2, srs_id=srs.srs_id), 1),
+            (Point(x=3, y=4, srs_id=srs.srs_id), 2),
+            (Point(x=5, y=6, srs_id=srs.srs_id), 3)]
+        with gpkg.connection as conn:
+            conn.executemany(
+                f'INSERT INTO {source.escaped_name} '
+                f'({source.geometry_column_name}, category) VALUES (?, ?)',
+                rows)
+
+        statements = []
+        gpkg.connection.set_trace_callback(statements.append)
+        try:
+            result = source.copy(
+                'copy_target', where_clause='category >= 2')
+        finally:
+            gpkg.connection.set_trace_callback(None)
+
+        executed = [' '.join(sql.upper().split()) for sql in statements]
+        assert any(
+            sql.startswith('INSERT INTO COPY_TARGET(') and ' SELECT ' in sql
+            for sql in executed)
+        assert result.count == 2
+        records = result.select(fields='category').fetchall()
+        assert [(geom.x, geom.y, category)
+                for geom, category in records] == [(3, 4, 2), (5, 6, 3)]
+        assert result.extent == (3, 4, 5, 6)
+        with gpkg.connection as conn:
+            count, = conn.execute(
+                f'SELECT COUNT(*) FROM {result._spatial_index_name}').fetchone()
+        assert count == result.count
+    # End test_copy_feature_class_same_geopackage function
+
+    def test_copy_feature_class_same_geopackage_narrow(self, setup_geopackage):
+        """
+        Test copy method for narrow Feature Class in the same GeoPackage
+        """
+        _, gpkg, srs, _ = setup_geopackage
+        source = gpkg.create_feature_class(name='copy_source', srs=srs)
+        rows = [
+            (Point(x=1, y=2, srs_id=srs.srs_id),),
+            (Point(x=3, y=4, srs_id=srs.srs_id),)]
+        with gpkg.connection as conn:
+            conn.executemany(
+                f'INSERT INTO {source.escaped_name} '
+                f'({source.geometry_column_name}) VALUES (?)', rows)
+
+        statements = []
+        gpkg.connection.set_trace_callback(statements.append)
+        try:
+            result = source.copy('copy_target')
+        finally:
+            gpkg.connection.set_trace_callback(None)
+
+        executed = [' '.join(sql.upper().split()) for sql in statements]
+        assert any(
+            sql.startswith('INSERT INTO COPY_TARGET(') and ' SELECT ' in sql
+            for sql in executed)
+        assert result.count == len(rows)
+    # End test_copy_feature_class_same_geopackage_narrow function
+
+    def test_copy_table_same_geopackage(self, setup_geopackage):
+        """
+        Test copy method for Table in the same GeoPackage
+        """
+        _, gpkg, _, _ = setup_geopackage
+        source = gpkg.create_table(
+            name='copy_source',
+            fields=(Field('category', FieldType.integer),))
+        pk_name = source.primary_key_field.escaped_name
+        with gpkg.connection as conn:
+            conn.executemany(
+                f'INSERT INTO {source.escaped_name} ({pk_name}, category) '
+                'VALUES (?, ?)', [(10, 1), (20, 2), (30, 3)])
+
+        statements = []
+        gpkg.connection.set_trace_callback(statements.append)
+        try:
+            result = source.copy(
+                'copy_target', where_clause='category >= 2')
+        finally:
+            gpkg.connection.set_trace_callback(None)
+
+        executed = [' '.join(sql.upper().split()) for sql in statements]
+        assert any(
+            sql.startswith('INSERT INTO COPY_TARGET(') and ' SELECT ' in sql
+            for sql in executed)
+        assert result.select(
+            fields='category', include_primary=True).fetchall() == [
+                (1, 2), (2, 3)]
+    # End test_copy_table_same_geopackage function
+
     def test_exists(self, tmp_path, fields):
         """
         Test exists methods
