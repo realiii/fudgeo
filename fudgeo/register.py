@@ -143,7 +143,8 @@ def _register_wkb() -> None:
             else:
                 empty = cls([], srs_id=srs_id).wkb
             register_converter(
-                f'{WKB}{cls.__name__}', partial(lazy_unpack_wkb, empty=empty))
+                f'{WKB}{cls.__name__}', partial(
+                    lazy_unpack_wkb, empty_value=empty))
 # End _register_wkb function
 
 
