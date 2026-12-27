@@ -20,8 +20,7 @@ from numpy import array, empty, frombuffer, ndarray
 from fudgeo.alias import GEOMS, GEOMS_M, GEOMS_Z, GEOMS_ZM
 from fudgeo.constant import (
     COUNT_CODE, DTYPE, EMPTY, ENVELOPE_COUNT, ENVELOPE_OFFSET, GP_MAGIC,
-    HEADER_CODE,
-    HEADER_OFFSET, POINT_PREFIX_ZM)
+    HEADER_CODE, HEADER_OFFSET, POINT_PREFIX_ZM)
 from fudgeo.enumeration import EnvelopeCode
 
 
