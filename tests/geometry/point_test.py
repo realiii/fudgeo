@@ -6,6 +6,7 @@ Test Points
 
 from math import isnan
 
+from numpy import arange
 from pytest import mark, raises
 
 from fudgeo.constant import WGS84
@@ -149,6 +150,27 @@ def test_multi_point(header, cls, values, wkb_func, env_code, env):
     assert geo['bbox'] == env.bounding_box
     assert sum(1 for _ in pts) == len(values)
 # End test_multi_point function
+
+
+@mark.parametrize('cls, dimension', [
+    (MultiPoint, 2),
+    (MultiPointZ, 3),
+    (MultiPointM, 3),
+    (MultiPointZM, 4),
+])
+def test_multi_point_wkb_round_trip(cls, dimension):
+    """
+    Test MultiPoint WKB round trip
+    """
+    coordinates = arange(20 * dimension * 2, dtype=float).reshape(
+        20, dimension * 2)[:, ::2]
+    assert not coordinates.flags.c_contiguous
+    geom = cls(coordinates, srs_id=WGS84)
+    wkb = geom._to_wkb(bytearray())
+    decoded = cls.from_wkb(wkb, srs_id=WGS84).coordinates
+    assert (decoded == coordinates).all()
+    assert decoded.flags.writeable
+# End test_multi_point_wkb_round_trip function
 
 
 @mark.parametrize('cls, env_code, data', [

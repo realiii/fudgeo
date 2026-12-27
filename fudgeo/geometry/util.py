@@ -15,11 +15,12 @@ try:
     from bottleneck import nanmax, nanmin
 except ModuleNotFoundError:
     from numpy import nanmax, nanmin
-from numpy import array, frombuffer, ndarray
+from numpy import array, empty, frombuffer, ndarray
 
 from fudgeo.alias import GEOMS, GEOMS_M, GEOMS_Z, GEOMS_ZM
 from fudgeo.constant import (
-    COUNT_CODE, EMPTY, ENVELOPE_COUNT, ENVELOPE_OFFSET, GP_MAGIC, HEADER_CODE,
+    COUNT_CODE, DTYPE, EMPTY, ENVELOPE_COUNT, ENVELOPE_OFFSET, GP_MAGIC,
+    HEADER_CODE,
     HEADER_OFFSET, POINT_PREFIX_ZM)
 from fudgeo.enumeration import EnvelopeCode
 
@@ -297,11 +298,9 @@ def unpack_points(view: memoryview, dimension: int) -> ndarray:
     count, data = get_count_and_data(view)
     if not count:
         return array([], dtype=float)
-    ary = bytearray()
-    for i in range(0, len(data), size):
-        ary.extend(data[i + offset:i + size])
-    return frombuffer(
-        ary, dtype=float, count=dimension * count).reshape(-1, dimension)
+    point_bytes = frombuffer(data, dtype=DTYPE, count=count * size)
+    coordinates = point_bytes.reshape(count, size)[:, offset:].copy()
+    return coordinates.view(float).reshape(count, dimension)
 # End unpack_points function
 
 
@@ -313,17 +312,17 @@ def pack_coordinates(ary: bytearray, prefix: bytes, coordinates: ndarray,
     """
     count = len(coordinates)
     ary.extend(prefix + pack(COUNT_CODE, count))
-    data = coordinates.tobytes()
     if not use_point_prefix or not count:
-        ary.extend(data)
+        ary.extend(coordinates.tobytes())
         return ary
-    length = len(data)
-    view = memoryview(data)
-    step = length // count
     prefix = POINT_PREFIX_ZM[(has_z, has_m)]
-    for i in range(0, length, step):
-        ary.extend(prefix)
-        ary.extend(view[i:i + step])
+    prefix_size = len(prefix)
+    step = coordinates.nbytes // count
+    point_bytes = empty((count, prefix_size + step), dtype=DTYPE)
+    point_bytes[:, :prefix_size] = frombuffer(prefix, dtype=DTYPE)
+    point_bytes[:, prefix_size:].view(coordinates.dtype).reshape(
+        coordinates.shape)[:] = coordinates
+    ary.extend(memoryview(point_bytes).cast('B'))
     return ary
 # End pack_coordinates function
 
