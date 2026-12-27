@@ -3,6 +3,7 @@
 Test LineString
 """
 
+from numpy import arange
 from pytest import mark, raises
 
 from fudgeo.constant import HEADER_OFFSET, WGS84
@@ -181,6 +182,33 @@ def test_multi_line_string(header, cls, values, env_code, wkb_func, env):
     assert geo['bbox'] == env.bounding_box
     assert sum(1 for _ in multi) == len(values)
 # End test_multi_line_string function
+
+
+@mark.parametrize('cls, dimension', [
+    (MultiLineString, 2),
+    (MultiLineStringZ, 3),
+    (MultiLineStringM, 3),
+    (MultiLineStringZM, 4)])
+def test_multi_line_string_many_non_contiguous_parts(cls, dimension):
+    """
+    Test MultiLineString round trips with many small, strided parts
+    """
+    values = []
+    for part in range(64):
+        coordinates = arange(3 * dimension * 2, dtype=float).reshape(
+            3, dimension * 2)[:, ::2] + (part * 10)
+        values.append(coordinates[:part % 4])
+
+    multi = cls(values, srs_id=WGS84)
+    contiguous = cls([line.copy() for line in values], srs_id=WGS84)
+    assert multi.wkb == contiguous.wkb
+
+    result = cls.from_wkb(multi.wkb, srs_id=WGS84)
+    assert result == multi
+    assert len(result.lines) == len(values)
+    assert all((line.coordinates == source).all()
+               for line, source in zip(result.lines, values))
+# End test_multi_line_string_many_non_contiguous_parts function
 
 
 @mark.parametrize('data', [

@@ -7,7 +7,7 @@ Utility Functions
 from functools import lru_cache
 from math import nan
 # noinspection pep8-naming
-from struct import error as StructError, pack, unpack
+from struct import error as StructError, pack, unpack, unpack_from
 from typing import Any, Callable, TYPE_CHECKING
 from warnings import catch_warnings, simplefilter
 
@@ -332,18 +332,30 @@ def unpack_lines(view: memoryview, dimension: int, is_ring: bool = False) \
     """
     Unpack Values for Multi LineString and Polygons
     """
-    size, last_end = 8 * dimension, 0
-    offset, unit = (4, COUNT_CODE) if is_ring else (9, '<BII')
     count, data = get_count_and_data(view)
-    lines = []
-    for _ in range(count):
-        *_, length = unpack(unit, data[last_end:last_end + offset])
-        end = last_end + offset + (size * length)
-        points = unpack_line(data[last_end:end], dimension, is_ring=is_ring)
-        last_end = end
-        lines.append(points)
+    lines, _ = _unpack_lines(data, dimension, count, 0, is_ring)
     return lines
 # End unpack_lines function
+
+
+def _unpack_lines(data: memoryview, dimension: int, count: int,
+                  offset: int, is_ring: bool) -> tuple[list[ndarray], int]:
+    """
+    Unpack a sequence of LineStrings or Rings from a WKB buffer
+    """
+    lines = []
+    size = 8 * dimension
+    count_offset, header_size = _get_ring_offsets(is_ring)
+    for _ in range(count):
+        length, = unpack_from(COUNT_CODE, data, offset + count_offset)
+        coordinate_offset = offset + header_size
+        offset = coordinate_offset + (size * length)
+        points = frombuffer(
+            data, dtype=float, count=dimension * length,
+            offset=coordinate_offset).reshape(-1, dimension)
+        lines.append(points)
+    return lines, offset
+# End _unpack_lines function
 
 
 def unpack_polygons(view: memoryview, dimension: int) \
@@ -351,13 +363,15 @@ def unpack_polygons(view: memoryview, dimension: int) \
     """
     Unpack Values for Multi Polygon Type Containing Polygons
     """
-    size, last_end = 8 * dimension, 0
-    count, data = get_count_and_data(view)
+    last_end = 0
     polygons = []
-    for _ in range(0, count):
-        points = unpack_lines(data[last_end:], dimension, is_ring=True)
-        point_count = sum(len(x) for x in points)
-        last_end += (point_count * size) + (len(points) * 4) + 9
+    is_ring = False
+    count_offset, header_size = _get_ring_offsets(is_ring)
+    count, data = get_count_and_data(view, is_ring=is_ring)
+    for _ in range(count):
+        ring_count, = unpack_from(COUNT_CODE, data, last_end + count_offset)
+        points, last_end = _unpack_lines(
+            data, dimension, ring_count, last_end + header_size, is_ring=True)
         polygons.append(points)
     return polygons
 # End unpack_polygons method
@@ -368,10 +382,20 @@ def get_count_and_data(view: memoryview, is_ring: bool = False) \
     """
     Get Count from header and return the value portion of the stream
     """
-    first, second = (0, 4) if is_ring else (5, 9)
-    count, = unpack(COUNT_CODE, view[first: second])
-    return count, view[second:]
+    count_offset, header_size = _get_ring_offsets(is_ring)
+    count, = unpack(COUNT_CODE, view[count_offset: header_size])
+    return count, view[header_size:]
 # End get_count_and_data function
+
+
+def _get_ring_offsets(is_ring: bool) -> tuple[int, int]:
+    """
+    Get Ring Offsets for unpacking
+    """
+    if is_ring:
+        return 0, 4
+    return 5, 9
+# End _get_ring_offsets function
 
 
 @lru_cache(maxsize=None)
