@@ -318,6 +318,32 @@ def test_add_metadata_hierarchical_example2_with_copy(example2, mem_gpkg):
 # End test_add_metadata_hierarchical_example2_with_copy function
 
 
+def test_copy_metadata_content_to_another_geopackage(setup_geopackage, mem_gpkg):
+    """
+    Preserve metadata fields when copying a table to another GeoPackage.
+    """
+    _, gpkg, _, _ = setup_geopackage
+    table = gpkg.create_table('surveys', fields=[Field('site', FieldType.text)])
+    gpkg.enable_metadata_extension()
+    uri = 'https://example.org/survey'
+    content = '{"method":"field survey"}'
+    file_id = gpkg.metadata.add_metadata(
+        uri=uri, scope=MetadataScope.dataset, metadata=content,
+        mime_type='application/json')
+    gpkg.metadata.add_references(
+        TableReference(table_name=table.name, file_id=file_id))
+
+    table.copy('surveys_copy', geopackage=mem_gpkg)
+
+    assert mem_gpkg.connection.execute("""
+        SELECT md_standard_uri, md_scope, mime_type, metadata
+        FROM gpkg_metadata
+        JOIN gpkg_metadata_reference ON md_file_id = id
+        WHERE table_name = 'surveys_copy'
+    """).fetchall() == [(uri, MetadataScope.dataset, 'application/json', content)]
+# End test_copy_metadata_content_to_another_geopackage function
+
+
 @mark.parametrize('reference', [
     TableReference(table_name='road', file_id=5, parent_id=4),
     ColumnReference(table_name='road', column_name='asdf', file_id=5, parent_id=4),
