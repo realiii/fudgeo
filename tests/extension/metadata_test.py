@@ -219,6 +219,72 @@ def test_add_metadata_hierarchical_example1_and_copy(example1, mem_gpkg):
 # End test_add_metadata_hierarchical_example1_and_copy function
 
 
+@mark.parametrize('feature_class', [False, True])
+@mark.parametrize('cross_geopackage', [False, True])
+def test_copy_filtered_row_metadata(
+        setup_geopackage, mem_gpkg, feature_class, cross_geopackage):
+    """
+    Keep row and cell metadata attached to the record copied from the source.
+    """
+    _, gpkg, srs, _ = setup_geopackage
+    target = mem_gpkg if cross_geopackage else gpkg
+    fields = (Field('site', FieldType.text),)
+    sites = ('Old Highway', 'Willow Creek', 'Cedar Creek', 'Birch Creek')
+    if feature_class:
+        source = gpkg.create_feature_class('surveys', srs=srs, fields=fields)
+        columns = f'{source.geometry_column_name}, site'
+        values = '?, ?'
+        rows = [(Point(x=i, y=i, srs_id=srs.srs_id), site)
+                for i, site in enumerate(sites)]
+    else:
+        source = gpkg.create_table('surveys', fields=fields)
+        columns = 'site'
+        values = '?'
+        rows = [(site,) for site in sites]
+    with gpkg.connection as conn:
+        conn.executemany(
+            f'INSERT INTO surveys ({columns}) VALUES ({values})', rows)
+
+    gpkg.enable_metadata_extension()
+    metadata = gpkg.metadata
+    uri = 'https://example.org/survey'
+    excluded = metadata.add_metadata(uri, metadata='Old Highway')
+    parent = metadata.add_metadata(uri, metadata='Survey methods')
+    included = metadata.add_metadata(uri, metadata='Cedar Creek')
+    metadata.add_references([
+        RowReference('surveys', 1, excluded),
+        RowReference('surveys', 3, included, parent_id=parent),
+        RowColumnReference('surveys', 'site', 3, included, parent_id=parent),
+    ])
+
+    source.copy('recent_surveys', where_clause='ROWID >= 2', geopackage=target)
+
+    assert target.connection.execute("""
+        SELECT ROWID, site FROM recent_surveys ORDER BY ROWID
+    """).fetchall() == [(1, 'Willow Creek'), (2, 'Cedar Creek'), (3, 'Birch Creek')]
+    assert target.connection.execute("""
+        SELECT ref.reference_scope, ref.column_name, recent.site
+        FROM gpkg_metadata_reference AS ref
+        JOIN recent_surveys AS recent ON recent.ROWID = ref.row_id_value
+        JOIN gpkg_metadata AS document ON document.id = ref.md_file_id
+        JOIN gpkg_metadata AS parent ON parent.id = ref.md_parent_id
+        WHERE ref.table_name = 'recent_surveys'
+        ORDER BY ref.reference_scope
+    """).fetchall() == [
+        ('row', None, 'Cedar Creek'),
+        ('row/col', 'site', 'Cedar Creek'),
+    ]
+    assert target.connection.execute("""
+        SELECT COUNT(*) FROM gpkg_metadata_reference
+        WHERE table_name = 'recent_surveys'
+    """).fetchone() == (2,)
+    if cross_geopackage:
+        assert target.connection.execute("""
+            SELECT COUNT(*) FROM gpkg_metadata
+        """).fetchone() == (2,)
+# End test_copy_filtered_row_metadata function
+
+
 def test_add_metadata_hierarchical_example2(example2):
     """
     Test add metadata using Hierarchical Metadata Example

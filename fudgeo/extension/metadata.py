@@ -425,7 +425,21 @@ class Metadata:
 # End Metadata class
 
 
-def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> None:
+def row_metadata_ids(source: TABLE) -> dict[int, INT]:
+    """
+    Get source row IDs that need to be mapped while copying a table.
+    """
+    if not source.geopackage.is_metadata_enabled:
+        return {}
+    cursor = source.geopackage.connection.execute(
+        SELECT_METADATA_REFERENCE_BY_TABLE_NAME, (source.name,))
+    return dict.fromkeys(row_id for _, _, _, row_id, *_ in cursor
+                         if row_id is not None)
+# End row_metadata_ids function
+
+
+def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False,
+                  row_id_map: dict[int, INT] | None = None) -> None:
     """
     Copy Metadata for a Table or Feature Class
     """
@@ -440,16 +454,30 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
             return
         references, records = fetch_metadata(
             conn, name=source.name, exclude_row=exclude_row)
-    target.geopackage.enable_metadata_extension()
     keepers = []
     for reference in references:
+        if row_id_map is not None and isinstance(
+                reference, (RowReference, RowColumnReference)):
+            scope, _, column, row_id, date, file_id, parent_id = reference.as_record()
+            target_id = row_id_map.get(row_id)
+            if target_id is None:
+                continue
+            reference = from_record(
+                (scope, target.name, column, target_id, date, file_id, parent_id))
         if hasattr(reference, TABLE_NAME):
             reference.table_name = target.name
             keepers.append(reference)
+    if not keepers:
+        return
+    target.geopackage.enable_metadata_extension()
     if not is_same:
+        ids = {reference.file_id for reference in keepers}
+        ids.update(reference.parent_id for reference in keepers if reference.parent_id)
         lut = {}
         for record in records:
             id_, *record = record.as_record()
+            if id_ not in ids:
+                continue
             new_id = target.geopackage.metadata.add_metadata(*record)
             lut[id_] = new_id
         for reference in keepers:
