@@ -721,7 +721,7 @@ class BaseTable:
                   FROM {self.escaped_name}"""
         if where_clause:
             sql = f'{sql} WHERE {where_clause}'
-        return sql
+        return f'{sql} ORDER BY {ROWID}'
     # End _make_sql_copy_shortcut method
 
     def _validate_fields(self, fields: Field | str | FIELDS | FIELD_NAMES) -> list[Field]:
@@ -1263,7 +1263,7 @@ class FeatureClass(BaseTable):
                              VALUES (?)"""
         if where_clause:
             select_sql = f"""{select_sql} WHERE {where_clause}"""
-        return insert_sql, select_sql
+        return insert_sql, f'{select_sql} ORDER BY {ROWID}'
     # End _make_copy_sql method
 
     def _shared_create(self, name: str, description: str = '',
