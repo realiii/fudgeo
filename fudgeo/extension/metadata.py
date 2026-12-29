@@ -480,10 +480,11 @@ def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
     records = []
     cursor = conn.execute(SELECT_METADATA)
     for record in cursor.fetchall():
-        id_, *_ = record
+        id_, scope, uri, mime_type, metadata = record
         if id_ not in ids:
             continue
-        records.append(MetadataRecord(*record))
+        records.append(MetadataRecord(
+            id_=id_, uri=uri, scope=scope, metadata=metadata, mime_type=mime_type))
     return references, records
 # End fetch_metadata function
 
