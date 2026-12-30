@@ -297,6 +297,18 @@ class RowReference(AbstractTableReference):
         self._row_id: int = row_id
     # End init built-in
 
+    @property
+    def row_id(self) -> int:
+        """
+        Row ID
+        """
+        return self._row_id
+
+    @row_id.setter
+    def row_id(self, value: int) -> None:
+        self._row_id = value
+    # End row_id property
+
     def as_record(self) -> REFERENCE_RECORD:
         """
         As Record
@@ -331,6 +343,18 @@ class RowColumnReference(AbstractColumnReference):
                          timestamp=timestamp)
         self._row_id: int = row_id
     # End init built-in
+
+    @property
+    def row_id(self) -> int:
+        """
+        Row ID
+        """
+        return self._row_id
+
+    @row_id.setter
+    def row_id(self, value: int) -> None:
+        self._row_id = value
+    # End row_id property
 
     def as_record(self) -> REFERENCE_RECORD:
         """
