@@ -393,6 +393,14 @@ class MetadataRecord:
         self._mime_type: str = mime_type
     # End init built-in
 
+    @property
+    def id(self) -> int:
+        """
+        Identifier
+        """
+        return self._id
+    # End id property
+
     def as_record(self) -> tuple[int, str, MetadataScope, str, str]:
         """
         As Record
