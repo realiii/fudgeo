@@ -88,11 +88,16 @@ def get_extent(fc: 'FeatureClass') -> tuple[float, float, float, float]:
     if fc.is_empty:  # pragma: no cover
         return nan, nan, nan, nan
     xs, ys = [], []
-    geom = f'{fc.geometry_column_name} "[{fc.geometry_type}]"'
+    geom_name = fc.geometry_column_name
+    geom = f'{geom_name} "[{fc.geometry_type}]"'
     is_point = fc.geometry_type.upper().startswith(ShapeType.point)
     # noinspection bad-context-manager
     with fc.geopackage.connection as conn:
-        cursor = conn.execute(f"""SELECT {geom} FROM {fc.escaped_name}""")
+        cursor = conn.execute(f"""
+            SELECT {geom}
+            FROM {fc.escaped_name}
+            WHERE {geom_name} IS NOT NULL
+        """)
         while features := cursor.fetchmany(FETCH_SIZE):
             if is_point:
                 for geom, in features:
