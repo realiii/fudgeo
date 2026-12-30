@@ -457,7 +457,8 @@ class Metadata:
 # End Metadata class
 
 
-def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> None:
+def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False,
+                  row_id_map: dict[int, int] | None = None) -> None:
     """
     Copy Metadata for a Table or Feature Class
     """
@@ -472,6 +473,8 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
             return
         references, records = fetch_metadata(
             conn, name=source.name, exclude_row=exclude_row)
+    references, records = _remap_rows(
+        references, records=records, row_id_map=row_id_map)
     target.geopackage.enable_metadata_extension()
     keepers = []
     for reference in references:
@@ -490,6 +493,30 @@ def copy_metadata(source: TABLE, target: TABLE, exclude_row: bool = False) -> No
                 reference.parent_id = lut[reference.parent_id]
     target.geopackage.metadata.add_references(keepers)
 # End copy_metadata function
+
+
+def _remap_rows(references: REFERENCE_ITERABLE,
+                records: list[MetadataRecord],
+                row_id_map: dict[int, int] | None) \
+        -> tuple[REFERENCE_ITERABLE, list[MetadataRecord]]:
+    """
+    Remap Rows when where clause used during copying thus possibly changing
+    the row count in the target Table or Feature Class
+    """
+    if not row_id_map:
+        return references, records
+    keepers = []
+    for reference in references:
+        if isinstance(reference, (RowReference, RowColumnReference)):
+            if reference.row_id not in row_id_map:
+                continue
+            reference.row_id = row_id_map[reference.row_id]
+        keepers.append(reference)
+    ids = {ref.file_id for ref in keepers}
+    ids.update(ref.parent_id for ref in keepers if ref.parent_id)
+    records = [record for record in records if record.id in ids]
+    return keepers, records
+# End _remap_rows function
 
 
 def fetch_metadata(conn: 'Connection', name: str, exclude_row: bool = False) \
