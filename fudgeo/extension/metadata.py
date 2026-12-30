@@ -503,7 +503,7 @@ def _remap_rows(references: REFERENCE_ITERABLE,
     Remap Rows when where clause used during copying thus possibly changing
     the row count in the target Table or Feature Class
     """
-    if not row_id_map:
+    if row_id_map is None:
         return references, records
     keepers = []
     for reference in references:
