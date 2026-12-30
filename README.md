@@ -453,6 +453,13 @@ Support provided for the following constraint types:
 [MIT](https://raw.githubusercontent.com/realiii/fudgeo/refs/heads/develop/LICENSE)
 
 ## Release History
+### 2.0.1
+* fix issues when copying metadata (mangled record, reordered rows, and filtered rows) credit: [@iboy-lf](https://github.com/iboy-lf)
+* update spatial index using bulk operation during copy
+* improve performance when copying `Table` or `FeatureClass` within the same `GeoPackage`
+* improve performance for `MultiPoint` packing and unpacking
+* improve performance for `LineString` and `Polygon` unpacking
+
 ### 2.0.0
 * extend `select` method of `FeatureClass` with `geometry_option` to support `WKB` and `shapely`
 * add support for inserting `shapely` geometries

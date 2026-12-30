@@ -42,8 +42,7 @@ class Point(AbstractGeometry):
         self.y: float = y
     # End init built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'Point') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equals
         """
@@ -173,8 +172,7 @@ class PointZ(AbstractGeometry):
         self.z: float = z
     # End init built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'PointZ') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equals
         """
@@ -304,8 +302,7 @@ class PointM(AbstractGeometry):
         self.m: float = m
     # End init built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'PointM') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equals
         """
@@ -437,8 +434,7 @@ class PointZM(AbstractGeometry):
         self.m: float = m
     # End init built-in
 
-    # noinspection method-overriding
-    def __eq__(self, other: 'PointZM') -> bool:
+    def __eq__(self, other: Any) -> bool:
         """
         Equals
         """
