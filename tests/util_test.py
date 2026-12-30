@@ -6,8 +6,8 @@ Utility Tests
 from datetime import datetime, timezone
 
 import fudgeo.util as util
+from fudgeo.constant import WGS84
 from fudgeo.geometry import Point
-from fudgeo.geopkg import GeoPackage, SpatialReferenceSystem
 
 
 def test_now_uses_utc_and_formats_microseconds(monkeypatch):
@@ -25,19 +25,17 @@ def test_now_uses_utc_and_formats_microseconds(monkeypatch):
 # End test_now_uses_utc_and_formats_microseconds function
 
 
-def test_get_extent_ignores_null_geometries(tmp_path):
+def test_get_extent_ignores_null_geometries(mem_gpkg):
     """
     Test get extent ignores null geometries
     """
-    srs = SpatialReferenceSystem("WGS 84", "EPSG", 4326, 'GEOGCS["WGS 84"]')
-    gp = GeoPackage.create(tmp_path / 'test.gpkg')
-    fc = gp.create_feature_class("pts", srs=srs, shape_type="POINT")
-    with gp.connection as conn:
-        conn.execute("INSERT INTO pts (SHAPE) VALUES (?)", (
-            Point(x=1.0, y=2.0, srs_id=4326),))
-        conn.execute("INSERT INTO pts (SHAPE) VALUES (?)", (None,))
-
-    assert util.get_extent(fc) == (1.0, 2.0, 1.0, 2.0)
+    srs = mem_gpkg.spatial_references[WGS84]
+    fc = mem_gpkg.create_feature_class('pts', srs=srs)
+    with mem_gpkg.connection as cout:
+        cout.execute("INSERT INTO pts (SHAPE) VALUES (?)", (
+            Point(x=1., y=2., srs_id=4326),))
+        cout.execute("INSERT INTO pts (SHAPE) VALUES (?)", (None,))
+    assert util.get_extent(fc) == (1., 2., 1., 2.)
 # End test_get_extent_ignores_null_geometries function
 
 
