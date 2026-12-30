@@ -453,6 +453,10 @@ Support provided for the following constraint types:
 [MIT](https://raw.githubusercontent.com/realiii/fudgeo/refs/heads/develop/LICENSE)
 
 ## Release History
+### 2.0.2
+* add handling for Null geometry in `get_extent` -- credit: [@xzsxhcs](https://github.com/xzsxhcs) 
+* fix issue with time stamp creation -- credit: [@xzsxhcs](https://github.com/xzsxhcs)
+
 ### 2.0.1
 * fix issues when copying metadata (mangled record, reordered rows, and filtered rows) credit: [@iboy-lf](https://github.com/iboy-lf)
 * update spatial index using bulk operation during copy
