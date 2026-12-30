@@ -4,7 +4,7 @@ Utility Functions
 """
 
 
-from datetime import datetime
+from datetime import datetime, timezone
 from math import nan
 from re import IGNORECASE, compile as recompile
 from typing import Callable, Match, Optional, TYPE_CHECKING
@@ -77,7 +77,7 @@ def now() -> str:
     """
     Formatted Now
     """
-    return datetime.now().strftime('%Y-%m-%dT%H:%M:%S.%fZ')
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%S.%fZ')
 # End now method
 
 
