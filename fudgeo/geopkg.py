@@ -724,6 +724,28 @@ class BaseTable:
         return f'{sql} ORDER BY {ROWID}'
     # End _make_sql_copy_shortcut method
 
+    def _get_row_id_map(self, target: 'BaseTable', where_clause: str) \
+            -> dict[int, int]:
+        """
+        Get a mapping from source row IDs to copied row IDs.
+        """
+        if not self.geopackage.is_metadata_enabled:
+            return {}
+        sql = f"""SELECT {ROWID} 
+                  FROM {self.escaped_name}"""
+        if where_clause:
+            sql = f'{sql} WHERE {where_clause}'
+        sql = f'{sql} ORDER BY {ROWID}'
+        cursor = self.geopackage.connection.execute(sql)
+        source_ids = [row_id for row_id, in cursor.fetchall()]
+        sql = f"""SELECT {ROWID} 
+                  FROM {target.escaped_name} 
+                  ORDER BY {ROWID}"""
+        cursor = target.geopackage.connection.execute(sql)
+        target_ids = [row_id for row_id, in cursor.fetchall()]
+        return dict(zip(source_ids, target_ids))
+    # End _get_row_id_map method
+
     def _validate_fields(self, fields: Field | str | FIELDS | FIELD_NAMES) -> list[Field]:
         """
         Validate Input Fields
