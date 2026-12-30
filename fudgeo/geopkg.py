@@ -1188,7 +1188,8 @@ class Table(BaseTable):
             with target.geopackage.connection as conn:
                 while records := cursor.fetchmany(FETCH_SIZE):
                     conn.executemany(insert_sql, records)
-        copy_metadata(self, target)
+        row_id_map = self._get_row_id_map(target, where_clause)
+        copy_metadata(self, target, row_id_map=row_id_map)
         copy_schema(self, target)
         return target
     # End copy method
@@ -1599,7 +1600,8 @@ class FeatureClass(BaseTable):
                 target.extent = get_extent(target)
         if self.has_spatial_index:
             target.add_spatial_index()
-        copy_metadata(self, target)
+        row_id_map = self._get_row_id_map(target, where_clause)
+        copy_metadata(self, target, row_id_map=row_id_map)
         copy_schema(self, target)
         return target
     # End copy method
