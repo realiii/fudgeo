@@ -721,8 +721,23 @@ class BaseTable:
                   FROM {self.escaped_name}"""
         if where_clause:
             sql = f'{sql} WHERE {where_clause}'
-        return sql
+        return f'{sql} ORDER BY {ROWID}'
     # End _make_sql_copy_shortcut method
+
+    def _get_row_id_map(self, target: 'BaseTable', source_ids: list[int]) \
+            -> dict[int, int] | None:
+        """
+        Get a mapping from source row IDs to copied row IDs.
+        """
+        if not self.geopackage.is_metadata_enabled:
+            return None
+        sql = f"""SELECT {ROWID} 
+                  FROM {target.escaped_name} 
+                  ORDER BY {ROWID}"""
+        cursor = target.geopackage.connection.execute(sql)
+        target_ids = [row_id for row_id, in cursor.fetchall()]
+        return dict(zip(source_ids, target_ids))
+    # End _get_row_id_map method
 
     def _validate_fields(self, fields: Field | str | FIELDS | FIELD_NAMES) -> list[Field]:
         """
@@ -1060,17 +1075,21 @@ class Table(BaseTable):
         return f'Table(geopackage={self.geopackage!r}, name={self.name!r})'
     # End repr built-in
 
-    def _make_copy_sql(self, target: 'Table', where_clause: str) \
-            -> tuple[str, str]:
+    def _make_copy_sql(self, target: 'Table', where_clause: str,
+                       include_rowid: bool = False) -> tuple[str, str]:
         """
         Make Copy SQL, INSERT and SELECT statements
         """
         fields = self._remove_special(self.fields)
         columns = COMMA_SPACE.join([f.escaped_name for f in fields])
         # noinspection SqlNoDataSourceInspection
-        select_sql = f"""SELECT {columns} FROM {self.escaped_name}"""
+        select_cols = columns
+        if include_rowid:
+            select_cols = f'{ROWID}{COMMA_SPACE}{columns}'
+        select_sql = f"""SELECT {select_cols} FROM {self.escaped_name}"""
         if where_clause:
             select_sql = f"""{select_sql} WHERE {where_clause}"""
+        select_sql = f'{select_sql} ORDER BY {ROWID}'
         # noinspection SqlNoDataSourceInspection
         insert_sql = f"""INSERT INTO {target.escaped_name}({columns}) 
                          VALUES ({COMMA_SPACE.join('?' * len(fields))})"""
@@ -1152,20 +1171,28 @@ class Table(BaseTable):
             fields=self._remove_special(self.fields),
             description=description or self.description,
             overwrite=overwrite, **kwargs)
-        if self._check_same_geopackage(self.geopackage, target.geopackage):
+        source_ids = []
+        include_rowid = self.geopackage.is_metadata_enabled
+        if (self._check_same_geopackage(self.geopackage, target.geopackage)
+                and not include_rowid):
             insert_select_sql = self._make_sql_copy_shortcut(
                 target=target, where_clause=where_clause)
             # noinspection bad-context-manager
             with target.geopackage.connection as conn:
                 conn.execute(insert_select_sql)
         else:
-            insert_sql, select_sql = self._make_copy_sql(target, where_clause)
+            insert_sql, select_sql = self._make_copy_sql(
+                target, where_clause, include_rowid=include_rowid)
             cursor = self.geopackage.connection.execute(select_sql)
             # noinspection bad-context-manager
             with target.geopackage.connection as conn:
                 while records := cursor.fetchmany(FETCH_SIZE):
+                    if include_rowid:
+                        source_ids.extend([id_ for id_, *_ in records])
+                        records = [record for _, *record in records]
                     conn.executemany(insert_sql, records)
-        copy_metadata(self, target)
+        row_id_map = self._get_row_id_map(target, source_ids)
+        copy_metadata(self, target, row_id_map=row_id_map)
         copy_schema(self, target)
         return target
     # End copy method
@@ -1238,8 +1265,8 @@ class FeatureClass(BaseTable):
         return fields
     # End _remove_special method
 
-    def _make_copy_sql(self, target: 'FeatureClass', where_clause: str) \
-            -> tuple[str, str]:
+    def _make_copy_sql(self, target: 'FeatureClass', where_clause: str,
+                       include_rowid: bool = False) -> tuple[str, str]:
         """
         Make Copy SQL, INSERT and SELECT statements
         """
@@ -1247,9 +1274,13 @@ class FeatureClass(BaseTable):
         source_geom = f'{self.geometry_column_name} "[{self.geometry_type}]"'
         fields = self._remove_special(self.fields)
         columns = COMMA_SPACE.join([f.escaped_name for f in fields])
+        if include_rowid:
+            row_id = f'{ROWID}{COMMA_SPACE}'
+        else:
+            row_id = ''
         if columns:
             # noinspection SqlNoDataSourceInspection
-            select_sql = f"""SELECT {source_geom}{COMMA_SPACE}{columns} 
+            select_sql = f"""SELECT {row_id}{source_geom}{COMMA_SPACE}{columns}
                              FROM {self.escaped_name}"""
             # noinspection SqlNoDataSourceInspection
             insert_sql = f"""
@@ -1257,19 +1288,20 @@ class FeatureClass(BaseTable):
                 VALUES ({COMMA_SPACE.join('?' * (len(fields) + 1))})"""
         else:
             # noinspection SqlNoDataSourceInspection
-            select_sql = f"""SELECT {source_geom} FROM {self.escaped_name}"""
+            select_sql = f"""SELECT {row_id}{source_geom} FROM {self.escaped_name}"""
             # noinspection SqlNoDataSourceInspection
             insert_sql = f"""INSERT INTO {target.escaped_name}({target_geom}) 
                              VALUES (?)"""
         if where_clause:
             select_sql = f"""{select_sql} WHERE {where_clause}"""
-        return insert_sql, select_sql
+        return insert_sql, f'{select_sql} ORDER BY {ROWID}'
     # End _make_copy_sql method
 
     def _shared_create(self, name: str, description: str = '',
                        where_clause: str = '', overwrite: bool = False,
                        geopackage: Optional[GPKG] = None,
                        geom_name: STRING = None, pk_name: STRING = None,
+                       include_rowid: bool = False,
                        **kwargs) -> tuple[str, str, 'FeatureClass']:
         """
         Shared Steps for Creating a Feature Class during Copy / Explode
@@ -1290,7 +1322,8 @@ class FeatureClass(BaseTable):
             z_enabled=self.has_z, m_enabled=self.has_m, spatial_index=False,
             geom_name=geom_name or self.geometry_column_name,
             pk_name=pk_name or self.primary_key_field.name, **kwargs)
-        insert_sql, select_sql = self._make_copy_sql(target, where_clause)
+        insert_sql, select_sql = self._make_copy_sql(
+            target, where_clause, include_rowid=include_rowid)
         return insert_sql, select_sql, target
     # End _shared_create method
 
@@ -1547,15 +1580,17 @@ class FeatureClass(BaseTable):
         to another geopackage there is a possibility that the embedded SRS ID
         of the geometry will be incorrect in the target geopackage.
         """
+        include_rowid = self.geopackage.is_metadata_enabled
         insert_sql, select_sql, target = self._shared_create(
             name=name, description=description, where_clause=where_clause,
             overwrite=overwrite, geopackage=geopackage, geom_name=geom_name,
-            pk_name=pk_name, **kwargs)
+            pk_name=pk_name, include_rowid=include_rowid, **kwargs)
+        source_ids = []
         same_geopackage = self._check_same_geopackage(
             self.geopackage, target.geopackage)
         same_srs = (self.spatial_reference_system.srs_id ==
                     target.spatial_reference_system.srs_id)
-        if same_geopackage and same_srs:
+        if same_geopackage and same_srs and not include_rowid:
             insert_select_sql = self._make_sql_copy_shortcut(
                 target=target, where_clause=where_clause,
                 source_geom=self.geometry_column_name,
@@ -1571,12 +1606,16 @@ class FeatureClass(BaseTable):
                   ExecuteMany(connection=conn, table=target) as executor):
                 srs_id = target.spatial_reference_system.srs_id
                 while features := cursor.fetchmany(FETCH_SIZE):
+                    if include_rowid:
+                        source_ids.extend([id_ for id_, *_ in features])
+                        features = [feature for _, *feature in features]
                     self._update_srs_id(features, srs_id=srs_id, parts=False)
                     executor(sql=insert_sql, data=features)
                 target.extent = get_extent(target)
         if self.has_spatial_index:
             target.add_spatial_index()
-        copy_metadata(self, target)
+        row_id_map = self._get_row_id_map(target, source_ids)
+        copy_metadata(self, target, row_id_map=row_id_map)
         copy_schema(self, target)
         return target
     # End copy method
