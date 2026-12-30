@@ -1093,6 +1093,7 @@ class Table(BaseTable):
         select_sql = f"""SELECT {columns} FROM {self.escaped_name}"""
         if where_clause:
             select_sql = f"""{select_sql} WHERE {where_clause}"""
+        select_sql = f'{select_sql} ORDER BY {ROWID}'
         # noinspection SqlNoDataSourceInspection
         insert_sql = f"""INSERT INTO {target.escaped_name}({columns}) 
                          VALUES ({COMMA_SPACE.join('?' * len(fields))})"""
